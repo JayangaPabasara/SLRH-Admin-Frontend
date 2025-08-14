@@ -1,0 +1,44 @@
+@import url("https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@400;600;700&family=Roboto:wght@400;500;700&display=swap");
+@import "tailwindcss";
+
+.font-bebas {
+  font-family: "Bebas Neue", cursive;
+}
+
+.font-montserrat {
+  font-family: "Montserrat", sans-serif;
+}
+
+.font-roboto {
+  font-family: "Roboto", sans-serif;
+}
+
+@keyframes bounceOnce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes pulseBounce {
+  0%,
+  100% {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.15) translateY(-8px);
+    opacity: 0.85;
+  }
+}
+
+.animate-bounceOnce {
+  animation: bounceOnce 1s ease forwards;
+}
+
+.animate-pulseBounce {
+  animation: pulseBounce 1.5s ease-in-out infinite;
+}
