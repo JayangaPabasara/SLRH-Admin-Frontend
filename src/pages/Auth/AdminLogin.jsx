@@ -24,7 +24,7 @@ const AdminLogin = () => {
 
     try {
       const res = await axios.post(
-        "http://localhost:3000/api/user/admin/login",
+        "https://race-backend.fly.dev/api/user/admin/login",
         formData
       );
 
