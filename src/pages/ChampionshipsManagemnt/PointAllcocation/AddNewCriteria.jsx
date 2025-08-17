@@ -44,7 +44,7 @@ const AddNewCriteria = () => {
 
   return (
     <div className="max-w-xl mx-auto bg-white p-6 rounded-lg shadow-md">
-      <h1 className="text-2xl font-bebas tracking-wider text-center font-bold mb-6">
+      <h1 className="text-3xl font-bebas mb-6 text-center">
         Add New Point Allocation Criteria
       </h1>
 
@@ -78,7 +78,7 @@ const AddNewCriteria = () => {
         {/* Buttons */}
         <div className="flex justify-end gap-3 mt-6">
           <SubmitButton type="submit" disabled={loading}>
-            {loading ? "Saving..." : "Save Criteria"}
+            {loading ? "Submitting..." : "Save Criteria"}
           </SubmitButton>
         </div>
       </form>

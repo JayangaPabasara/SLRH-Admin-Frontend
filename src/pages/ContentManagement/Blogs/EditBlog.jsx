@@ -12,46 +12,46 @@ const EditBlog = () => {
     header: "",
     description: "",
     bannerImage: "",
-    bannerVideo: "",
     tags: "",
     author: "",
   });
+
+  const [bannerFile, setBannerFile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
   // Fetch blog data by ID
-  const fetchBlog = async () => {
-    try {
-      setLoading(true);
-      const res = await api.get(`/news-and-blogs/${id}`);
-      const entry = res.data.entry;
-
-      if (entry.type !== "Blog") {
-        toast.error("This entry is not a blog.");
-        navigate("/admin/content-management");
-        return;
-      }
-
-      setBlog({
-        title: entry.title || "",
-        header: entry.header || "",
-        description: entry.description || "",
-        bannerImage: entry.bannerImage || "",
-        bannerVideo: entry.bannerVideo || "",
-        tags: (entry.tags || []).join(", "),
-        author: entry.author || "",
-      });
-    } catch (error) {
-      toast.error(error.response?.data?.message || "Failed to fetch blog.");
-      navigate("/admin/content-management");
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
+    const fetchBlog = async () => {
+      try {
+        setLoading(true);
+        const res = await api.get(`/news-and-blogs/${id}`);
+        const entry = res.data.entry;
+
+        if (entry.type !== "Blog") {
+          toast.error("This entry is not a blog.");
+          navigate("/admin/content-management");
+          return;
+        }
+
+        setBlog({
+          title: entry.title || "",
+          header: entry.header || "",
+          description: entry.description || "",
+          bannerImage: entry.bannerImage || "",
+          tags: (entry.tags || []).join(", "),
+          author: entry.author || "",
+        });
+      } catch (error) {
+        toast.error(error.response?.data?.message || "Failed to fetch blog.");
+        navigate("/admin/content-management");
+      } finally {
+        setLoading(false);
+      }
+    };
+
     fetchBlog();
-  }, [id]);
+  }, [id, navigate]);
 
   // Handle form input change
   const handleChange = (e) => {
@@ -59,7 +59,13 @@ const EditBlog = () => {
     setBlog((prev) => ({ ...prev, [name]: value }));
   };
 
-  // Handle form submit
+  // Handle banner image file selection
+  const handleBannerChange = (e) => {
+    const file = e.target.files[0];
+    if (file) setBannerFile(file);
+  };
+
+  // Handle form submission
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -74,21 +80,26 @@ const EditBlog = () => {
 
     try {
       setSaving(true);
-      // Prepare payload
-      const payload = {
-        title: blog.title,
-        header: blog.header,
-        description: blog.description,
-        bannerImage: blog.bannerImage,
-        bannerVideo: blog.bannerVideo,
-        tags: blog.tags
-          .split(",")
-          .map((tag) => tag.trim())
-          .filter(Boolean),
-        author: blog.author,
-      };
 
-      await api.put(`/news-and-blogs/${id}`, payload);
+      const formData = new FormData();
+      formData.append("title", blog.title);
+      formData.append("header", blog.header);
+      formData.append("description", blog.description);
+      formData.append("tags", blog.tags);
+      formData.append("author", blog.author);
+
+      // Append banner image if changed
+      if (bannerFile) {
+        formData.append("bannerImage", bannerFile);
+      } else if (blog.bannerImage) {
+        // Keep existing banner image URL if no new file
+        formData.append("bannerImage", blog.bannerImage);
+      }
+
+      await api.put(`/news-and-blogs/${id}`, formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+
       toast.success("Blog updated successfully.");
       navigate("/admin/content-management");
     } catch (error) {
@@ -102,7 +113,7 @@ const EditBlog = () => {
 
   return (
     <div className="max-w-4xl mx-auto p-6 bg-white rounded shadow">
-      <h1 className="text-3xl text-center font-bebas font-bold mb-6">
+      <h1 className="text-3xl font-bebas mb-6 text-center">
         Edit Blog
       </h1>
 
@@ -126,7 +137,7 @@ const EditBlog = () => {
         {/* Header */}
         <div>
           <label htmlFor="header" className="block font-semibold mb-1">
-            Header
+            Header <span className="text-red-500">*</span>
           </label>
           <textarea
             id="header"
@@ -135,13 +146,14 @@ const EditBlog = () => {
             onChange={handleChange}
             rows={2}
             className="w-full border border-gray-300 rounded px-3 py-2 resize-none"
+            required
           />
         </div>
 
         {/* Description */}
         <div>
           <label htmlFor="description" className="block font-semibold mb-1">
-            Description
+            Description <span className="text-red-500">*</span>
           </label>
           <textarea
             id="description"
@@ -149,39 +161,36 @@ const EditBlog = () => {
             value={blog.description}
             onChange={handleChange}
             rows={6}
+            required
             className="w-full border border-gray-300 rounded px-3 py-2 resize-y"
           />
         </div>
 
-        {/* Banner Image URL */}
+        {/* Banner Image */}
         <div>
           <label htmlFor="bannerImage" className="block font-semibold mb-1">
-            Banner Image URL
+            Banner Image
           </label>
+          {blog.bannerImage && !bannerFile && (
+            <img
+              src={blog.bannerImage}
+              alt="Current Banner"
+              className="w-full max-h-64 object-cover mb-2 rounded"
+            />
+          )}
+          {bannerFile && (
+            <img
+              src={URL.createObjectURL(bannerFile)}
+              alt="New Banner Preview"
+              className="w-full max-h-64 object-cover mb-2 rounded"
+            />
+          )}
           <input
-            type="url"
+            type="file"
             id="bannerImage"
-            name="bannerImage"
-            value={blog.bannerImage}
-            onChange={handleChange}
+            accept="image/*"
+            onChange={handleBannerChange}
             className="w-full border border-gray-300 rounded px-3 py-2"
-            placeholder="https://example.com/image.jpg"
-          />
-        </div>
-
-        {/* Banner Video URL */}
-        <div>
-          <label htmlFor="bannerVideo" className="block font-semibold mb-1">
-            Banner Video URL
-          </label>
-          <input
-            type="url"
-            id="bannerVideo"
-            name="bannerVideo"
-            value={blog.bannerVideo}
-            onChange={handleChange}
-            className="w-full border border-gray-300 rounded px-3 py-2"
-            placeholder="https://example.com/video.mp4"
           />
         </div>
 
@@ -220,20 +229,11 @@ const EditBlog = () => {
         {/* Buttons */}
         <div className="flex gap-4">
           <button
-            type="button"
-            className="flex-1 font-bebas tracking-wider min-w-0 px-4 py-2 border border-gray-400 rounded hover:bg-gray-100 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-            onClick={() => navigate("/admin/content-management")}
-            disabled={saving}
-          >
-            Cancel
-          </button>
-
-          <button
             type="submit"
             className="flex-1 font-bebas tracking-wider min-w-0 bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             disabled={saving}
           >
-            {saving ? "Saving..." : "Save Changes"}
+            {saving ? "Updatting..." : "Update Blog"}
           </button>
         </div>
       </form>

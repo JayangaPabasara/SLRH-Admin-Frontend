@@ -1,9 +1,9 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import api from "../../util/api.js";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 
-const AddNewNews = () => {
+const AddNewNewsOrBlog = () => {
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
@@ -11,15 +11,15 @@ const AddNewNews = () => {
     title: "",
     header: "",
     description: "",
-    bannerImage: "",
-    bannerVideo: "",
+    bannerImage: null,
     tags: "",
     author: "",
   });
 
+  const [bannerPreview, setBannerPreview] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  // Handle input changes
+  // Handle text inputs
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
@@ -28,55 +28,64 @@ const AddNewNews = () => {
     }));
   };
 
-  // Submit form
+  // Handle banner image file selection
+  const handleImageChange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    setFormData((prev) => ({
+      ...prev,
+      bannerImage: file,
+    }));
+
+    setBannerPreview(URL.createObjectURL(file));
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (formData.type === "Blog" && formData.author.trim() === "") {
+    if (formData.type === "Blog" && !formData.author.trim()) {
       toast.error("Author is required for Blogs.");
       return;
     }
 
-    if (
-      !formData.title.trim() ||
-      !formData.header.trim() ||
-      !formData.description.trim()
-    ) {
+    if (!formData.title.trim() || !formData.header.trim() || !formData.description.trim()) {
       toast.error("Title, Header, and Description are required.");
       return;
     }
 
     setLoading(true);
-
     try {
-      const payload = {
-        type: formData.type,
-        title: formData.title,
-        header: formData.header,
-        description: formData.description,
-        bannerImage: formData.bannerImage,
-        bannerVideo: formData.bannerVideo,
-        tags: formData.tags
-          ? formData.tags.split(",").map((t) => t.trim())
-          : [],
-        author: formData.type === "Blog" ? formData.author : undefined,
-      };
+      const payload = new FormData();
+      payload.append("type", formData.type);
+      payload.append("title", formData.title);
+      payload.append("header", formData.header);
+      payload.append("description", formData.description);
+      payload.append("tags", formData.tags);
+      if (formData.type === "Blog") payload.append("author", formData.author);
 
-      const res = await api.post("/news-and-blogs", payload);
+      // Append either banner image file or video URL
+      if (formData.bannerImage) {
+        payload.append("bannerImage", formData.bannerImage);
+      }
+
+      const res = await api.post("/news-and-blogs", payload, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+
       toast.success(res.data.message || "Entry created successfully.");
       navigate("/admin/content-management");
-
-      // Clear form after success
+      // Reset form
       setFormData({
         type: "News",
         title: "",
         header: "",
         description: "",
-        bannerImage: "",
-        bannerVideo: "",
+        bannerImage: null,
         tags: "",
         author: "",
       });
+      setBannerPreview(null);
     } catch (error) {
       toast.error(error.response?.data?.message || "Failed to create entry.");
     } finally {
@@ -87,9 +96,7 @@ const AddNewNews = () => {
   return (
     <div className="bg-white shadow-md rounded-xl p-6 lg:m-20">
       <div className="max-w-3xl mx-auto p-6">
-        <h1 className="text-3xl font-bold mb-6 font-bebas">
-          Add New News / Blog
-        </h1>
+        <h1 className="text-3xl font-bebas mb-6 text-center">Add New News / Blog</h1>
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
             <label className="block mb-1 font-semibold">Type</label>
@@ -106,7 +113,7 @@ const AddNewNews = () => {
           </div>
 
           <div>
-            <label className="block mb-1 font-semibold">Title *</label>
+            <label className="block mb-1 font-semibold">Title <span className="text-red-500">*</span></label>
             <input
               type="text"
               name="title"
@@ -118,7 +125,7 @@ const AddNewNews = () => {
           </div>
 
           <div>
-            <label className="block mb-1 font-semibold">Header *</label>
+            <label className="block mb-1 font-semibold">Header <span className="text-red-500">*</span></label>
             <input
               type="text"
               name="header"
@@ -130,7 +137,7 @@ const AddNewNews = () => {
           </div>
 
           <div>
-            <label className="block mb-1 font-semibold">Description *</label>
+            <label className="block mb-1 font-semibold">Description <span className="text-red-500">*</span></label>
             <textarea
               name="description"
               value={formData.description}
@@ -142,33 +149,24 @@ const AddNewNews = () => {
           </div>
 
           <div>
-            <label className="block mb-1 font-semibold">Banner Image URL</label>
+            <label className="block mb-1 font-semibold">Banner Image</label>
             <input
-              type="url"
-              name="bannerImage"
-              value={formData.bannerImage}
-              onChange={handleChange}
-              placeholder="https://example.com/image.jpg"
+              type="file"
+              accept="image/*"
+              onChange={handleImageChange}
               className="w-full border border-gray-300 rounded px-3 py-2"
             />
           </div>
 
-          <div>
-            <label className="block mb-1 font-semibold">Banner Video URL</label>
-            <input
-              type="url"
-              name="bannerVideo"
-              value={formData.bannerVideo}
-              onChange={handleChange}
-              placeholder="https://example.com/video.mp4"
-              className="w-full border border-gray-300 rounded px-3 py-2"
-            />
-          </div>
+          {bannerPreview && formData.bannerImage && (
+            <div className="mt-2">
+              <p className="text-sm font-semibold mb-1">Banner Image Preview:</p>
+              <img src={bannerPreview} alt="Banner Preview" className="w-full max-h-64 object-contain rounded" />
+            </div>
+          )}
 
           <div>
-            <label className="block mb-1 font-semibold">
-              Tags (comma separated)
-            </label>
+            <label className="block mb-1 font-semibold">Tags (comma separated)</label>
             <input
               type="text"
               name="tags"
@@ -189,7 +187,7 @@ const AddNewNews = () => {
                 onChange={handleChange}
                 placeholder="Author Name"
                 className="w-full border border-gray-300 rounded px-3 py-2"
-                required={formData.type === "Blog"}
+                required
               />
             </div>
           )}
@@ -209,4 +207,4 @@ const AddNewNews = () => {
   );
 };
 
-export default AddNewNews;
+export default AddNewNewsOrBlog;

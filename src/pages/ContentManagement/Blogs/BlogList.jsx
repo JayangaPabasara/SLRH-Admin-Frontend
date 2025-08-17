@@ -5,12 +5,15 @@ import EditBtn from "../../../components/common/EditBtn";
 import MessageModal from "../../../components/common/MessageModal";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
+import SearchBar from "../../../components/common/SearchBar";
 
 const BlogList = () => {
   const [entries, setEntries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [selectedEntry, setSelectedEntry] = useState(null);
+
+  const [searchTerm, setSearchTerm] = useState("");
 
   const navigate = useNavigate();
 
@@ -29,6 +32,13 @@ const BlogList = () => {
       setLoading(false);
     }
   };
+
+  const filteredEntries = entries.filter(
+    (entry) =>
+      entry.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (entry.header &&
+        entry.header.toLowerCase().includes(searchTerm.toLowerCase()))
+  );
 
   useEffect(() => {
     fetchEntries();
@@ -65,13 +75,24 @@ const BlogList = () => {
     return <p className="p-4 text-center text-gray-500">No blogs found.</p>;
 
   return (
-    <div className="max-w-6xl mx-auto p-6">
-      <h1 className="text-2xl font-bebas font-bold text-gray-800 mb-6 border-b border-gray-200">
-        Blog List
-      </h1>
+    <div className="p-5">
+      <div className="flex justify-between items-center b-4">
+        <h1 className="text-2xl font-bebas font-bold text-gray-800 mb-6">
+          Blog List
+        </h1>
+        <SearchBar
+          searchTerm={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+        />
+      </div>
+      <hr className="border-t border-gray-200 mb-5" />
+
+      {!loading && filteredEntries.length === 0 && (
+        <p className="p-4 text-center text-gray-500">No blogs found.</p>
+      )}
 
       <div className="grid gap-6 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-        {entries.map((entry) => (
+        {filteredEntries.map((entry) => (
           <div
             key={entry._id}
             className="relative rounded-lg shadow-md overflow-hidden border border-gray-300 bg-white"

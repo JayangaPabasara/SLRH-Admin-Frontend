@@ -33,10 +33,9 @@ const TeamDetails = () => {
   const [bannerPreview, setBannerPreview] = useState(null);
   const [logoPreview, setLogoPreview] = useState(null);
 
-  // "add one by one" inputs
   const [driverInput, setDriverInput] = useState("");
   const [memberInput, setMemberInput] = useState("");
-  // assign existing player
+
   const [selectedPlayerToAssign, setSelectedPlayerToAssign] = useState("");
 
   useEffect(() => {
@@ -91,7 +90,6 @@ const TeamDetails = () => {
     }
   };
 
-  // utility: determine if player belongs to this team
   const isPlayerOnTeam = (player, teamItem) => {
     if (!player || !teamItem) return false;
     const pTeam = player.team;
@@ -123,7 +121,7 @@ const TeamDetails = () => {
     return players.filter((p) => isPlayerOnTeam(p, team));
   }, [players, team]);
 
-  // players available to assign (not assigned)
+  // players available to assign
   const availablePlayersToAssign = useMemo(() => {
     return players.filter((p) => !isPlayerOnTeam(p, team));
   }, [players, team]);
@@ -244,6 +242,7 @@ const TeamDetails = () => {
 
       const res = await api.put(`/team/edit/${id}`, payload);
       toast.success(res.data?.message || "Team updated");
+      navigate("/admin/participants-management");
       await fetchTeam();
       await fetchPlayers();
     } catch (err) {
@@ -401,12 +400,10 @@ const TeamDetails = () => {
       <div className="mt-16 grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* Edit form */}
         <div className="md:col-span-2 bg-white rounded-xl shadow p-6">
-          <h2 className="text-xl font-semibold font-bebas tracking-wider mb-4 text-center">
-            Edit Team
-          </h2>
+          <h2 className="text-3xl font-bebas mb-6 text-center">Edit Team</h2>
 
           <form onSubmit={handleSave} className="space-y-4">
-            {/* Banner & Logo file inputs */}
+            {/* Banner & Logo */}
             <div>
               <label className="block text-sm font-medium mb-1">
                 Banner (upload)
@@ -502,7 +499,7 @@ const TeamDetails = () => {
               />
             </div>
 
-            {/* Drivers/Riders management */}
+            {/* Drivers/Riders */}
             <div>
               <label className="block text-sm font-medium mb-2">
                 Drivers / Riders
@@ -638,7 +635,7 @@ const TeamDetails = () => {
               </div>
             </div>
 
-            {/* Other Members management */}
+            {/* Other Members */}
             <div>
               <label className="block text-sm font-medium mb-2">
                 Other Members
@@ -748,15 +745,8 @@ const TeamDetails = () => {
 
             <div className="flex gap-3">
               <SubmitButton type="submit" disabled={loading}>
-                {loading ? "Saving..." : "Save Changes"}
+                {loading ? "Saving..." : "Update Team"}
               </SubmitButton>
-              <button
-                type="button"
-                onClick={() => navigate("/admin/participants-management")}
-                className="px-4 font-bebas tracking-wider py-2 rounded border"
-              >
-                Back to list
-              </button>
             </div>
           </form>
         </div>

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import api from "../../../util/api.js"; 
+import api from "../../../util/api.js";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
 
@@ -21,7 +21,9 @@ const AddNewVideo = () => {
     e.preventDefault();
 
     if (!title.trim() || !youtubeEmbedUrl.trim()) {
-      toast.error("Please fill in the required fields: Title and YouTube Embed URL");
+      toast.error(
+        "Please fill in the required fields: Title and YouTube Embed URL"
+      );
       return;
     }
 
@@ -34,14 +36,17 @@ const AddNewVideo = () => {
       isHighlight,
       visibility,
       videoCreator: videoCreator.trim(),
-      tags: tags.split(",").map(tag => tag.trim()).filter(tag => tag.length > 0),
+      tags: tags
+        .split(",")
+        .map((tag) => tag.trim())
+        .filter((tag) => tag.length > 0),
     };
 
     try {
       setLoading(true);
       const res = await api.post("/video/add", data);
       toast.success(res.data.message || "Video added successfully");
-        navigate('/admin/media-management')
+      navigate("/admin/media-management");
       // Clear form
       setTitle("");
       setDescription("");
@@ -54,7 +59,8 @@ const AddNewVideo = () => {
     } catch (error) {
       console.error(error);
       toast.error(
-        error.response?.data?.message || "Failed to add video. Please try again."
+        error.response?.data?.message ||
+          "Failed to add video. Please try again."
       );
     } finally {
       setLoading(false);
@@ -63,9 +69,8 @@ const AddNewVideo = () => {
 
   return (
     <div className="max-w-3xl mx-auto p-6 bg-white rounded shadow">
-      <h2 className="text-2xl font-bebas tracking-wider text-center font-semibold mb-6">Add New Video</h2>
+      <h2 className="text-3xl font-bebas mb-6 text-center">Add New Video</h2>
       <form onSubmit={handleSubmit} className="space-y-4">
-
         <div>
           <label className="block font-medium mb-1" htmlFor="title">
             Title <span className="text-red-500">*</span>
@@ -74,7 +79,7 @@ const AddNewVideo = () => {
             id="title"
             type="text"
             value={title}
-            onChange={e => setTitle(e.target.value)}
+            onChange={(e) => setTitle(e.target.value)}
             required
             className="w-full border border-gray-300 rounded px-3 py-2"
           />
@@ -87,7 +92,7 @@ const AddNewVideo = () => {
           <textarea
             id="description"
             value={description}
-            onChange={e => setDescription(e.target.value)}
+            onChange={(e) => setDescription(e.target.value)}
             rows={3}
             className="w-full border border-gray-300 rounded px-3 py-2"
           />
@@ -102,7 +107,7 @@ const AddNewVideo = () => {
             type="url"
             placeholder="https://www.youtube.com/embed/VIDEO_ID"
             value={youtubeEmbedUrl}
-            onChange={e => setYoutubeEmbedUrl(e.target.value)}
+            onChange={(e) => setYoutubeEmbedUrl(e.target.value)}
             required
             className="w-full border border-gray-300 rounded px-3 py-2"
           />
@@ -116,7 +121,7 @@ const AddNewVideo = () => {
             id="category"
             type="text"
             value={category}
-            onChange={e => setCategory(e.target.value)}
+            onChange={(e) => setCategory(e.target.value)}
             className="w-full border border-gray-300 rounded px-3 py-2"
           />
         </div>
@@ -126,7 +131,7 @@ const AddNewVideo = () => {
             id="isHighlight"
             type="checkbox"
             checked={isHighlight}
-            onChange={e => setIsHighlight(e.target.checked)}
+            onChange={(e) => setIsHighlight(e.target.checked)}
             className="h-4 w-4"
           />
           <label htmlFor="isHighlight" className="font-medium">
@@ -141,7 +146,7 @@ const AddNewVideo = () => {
           <select
             id="visibility"
             value={visibility}
-            onChange={e => setVisibility(e.target.value)}
+            onChange={(e) => setVisibility(e.target.value)}
             className="w-full border border-gray-300 rounded px-3 py-2"
           >
             <option value="Public">Public</option>
@@ -158,7 +163,7 @@ const AddNewVideo = () => {
             id="videoCreator"
             type="text"
             value={videoCreator}
-            onChange={e => setVideoCreator(e.target.value)}
+            onChange={(e) => setVideoCreator(e.target.value)}
             className="w-full border border-gray-300 rounded px-3 py-2"
           />
         </div>
@@ -171,7 +176,7 @@ const AddNewVideo = () => {
             id="tags"
             type="text"
             value={tags}
-            onChange={e => setTags(e.target.value)}
+            onChange={(e) => setTags(e.target.value)}
             placeholder="e.g. music, tutorial, education"
             className="w-full border border-gray-300 rounded px-3 py-2"
           />
@@ -184,7 +189,7 @@ const AddNewVideo = () => {
             loading ? "opacity-70 cursor-not-allowed" : ""
           }`}
         >
-          {loading ? "Adding..." : "Add Video"}
+          {loading ? "Submitting..." : "Add Video"}
         </button>
       </form>
     </div>

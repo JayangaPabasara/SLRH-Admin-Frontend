@@ -113,9 +113,7 @@ const VideoEdit = () => {
 
   return (
     <div className="max-w-3xl mx-auto p-6">
-      <h2 className="text-2xl font-bold mb-4 font-bebas tracking-wider text-center">
-        Edit Video
-      </h2>
+      <h2 className="text-3xl font-bebas mb-6 text-center">Edit Video</h2>
 
       <form
         onSubmit={(e) => {
@@ -125,7 +123,7 @@ const VideoEdit = () => {
       >
         {/* Title */}
         <label className="block mb-2 font-semibold" htmlFor="title">
-          Title *
+          Title <span className="text-red-500">*</span>
         </label>
         <input
           id="title"
@@ -154,7 +152,7 @@ const VideoEdit = () => {
 
         {/* YouTube Embed URL */}
         <label className="block mb-2 font-semibold" htmlFor="youtubeEmbedUrl">
-          YouTube Embed URL *
+          YouTube Embed URL <span className="text-red-500">*</span>
         </label>
         <input
           id="youtubeEmbedUrl"
@@ -184,7 +182,7 @@ const VideoEdit = () => {
 
         {/* Category */}
         <label className="block mb-2 font-semibold" htmlFor="category">
-          Category
+          Category <span className="text-red-500">*</span>
         </label>
         <input
           id="category"
@@ -194,6 +192,7 @@ const VideoEdit = () => {
           value={videoData.category}
           onChange={handleChange}
           className="w-full border border-gray-300 rounded px-3 py-2 mb-4"
+          required
         />
 
         {/* Highlight */}
@@ -228,7 +227,7 @@ const VideoEdit = () => {
 
         {/* Video Creator */}
         <label className="block mb-2 font-semibold" htmlFor="videoCreator">
-          Video Creator
+          Video Creator <span className="text-red-500">*</span>
         </label>
         <input
           id="videoCreator"
@@ -238,6 +237,7 @@ const VideoEdit = () => {
           value={videoData.videoCreator}
           onChange={handleChange}
           className="w-full border border-gray-300 rounded px-3 py-2 mb-4"
+          required
         />
 
         {/* Tags */}

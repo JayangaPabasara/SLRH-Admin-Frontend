@@ -5,7 +5,7 @@ import Dashboard from "./pages/Dashboard/Dashboard";
 import { ToastContainer } from "react-toastify";
 import ProtectedRoute from "./util/ProtectedRoute";
 import "react-toastify/dist/ReactToastify.css";
-import Loader from "./util/Loader";
+import Loader from "./components/common/Loader";
 import { useState, useEffect } from "react";
 
 const App = () => {

@@ -56,40 +56,49 @@ const LiveBlogDetails = () => {
   return (
     <div className="p-6 space-y-6 flex justify-center">
       <div className="w-full max-w-5xl bg-white rounded-3xl shadow-lg p-8 space-y-6">
-        <h1 className="text-2xl font-bold font-bebas tracking-wider text-center">
-          Edit Live Blog
-        </h1>
+        <h1 className="text-3xl font-bebas mb-6 text-center">Edit Live Blog</h1>
 
         {!preview ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <input
-              name="title"
-              value={blog.title || ""}
-              onChange={handleChange}
-              placeholder="Title"
-              className="border rounded p-2"
-            />
-            <input
-              name="slug"
-              value={blog.slug || ""}
-              onChange={handleChange}
-              placeholder="Slug"
-              className="border rounded p-2"
-            />
-            <input
-              name="platform"
-              value={blog.platform || ""}
-              onChange={handleChange}
-              placeholder="Platform"
-              className="border rounded p-2"
-            />
-            <input
-              name="urlOrVideoId"
-              value={blog.urlOrVideoId || ""}
-              onChange={handleChange}
-              placeholder="URL or Video ID"
-              className="border rounded p-2"
-            />
+            {/* Title + Slug */}
+            <div className="md:col-span-1 col-span-2">
+              <input
+                name="title"
+                value={blog.title || ""}
+                onChange={handleChange}
+                placeholder="Title"
+                className="border rounded p-2 w-full"
+              />
+            </div>
+            <div className="md:col-span-1 col-span-2">
+              <input
+                name="slug"
+                value={blog.slug || ""}
+                onChange={handleChange}
+                placeholder="Slug"
+                className="border rounded p-2 w-full"
+              />
+            </div>
+
+            {/* Platform + URL/Video ID */}
+            <div className="md:col-span-1 col-span-2">
+              <input
+                name="platform"
+                value={blog.platform || ""}
+                onChange={handleChange}
+                placeholder="Platform"
+                className="border rounded p-2 w-full"
+              />
+            </div>
+            <div className="md:col-span-1 col-span-2">
+              <input
+                name="urlOrVideoId"
+                value={blog.urlOrVideoId || ""}
+                onChange={handleChange}
+                placeholder="URL or Video ID"
+                className="border rounded p-2 w-full"
+              />
+            </div>
             <textarea
               name="description"
               value={blog.description || ""}
@@ -98,39 +107,29 @@ const LiveBlogDetails = () => {
               rows={4}
               className="border rounded p-2 col-span-2"
             />
-            <input
-              name="thumbnail"
-              value={blog.thumbnail || ""}
-              onChange={handleChange}
-              placeholder="Thumbnail URL"
-              className="border rounded p-2"
-            />
-            <input
-              name="mobileCover"
-              value={blog.mobileCover || ""}
-              onChange={handleChange}
-              placeholder="Mobile Cover URL"
-              className="border rounded p-2"
-            />
-            <input
-              name="metaTitle"
-              value={blog.metaTitle || ""}
-              onChange={handleChange}
-              placeholder="Meta Title"
-              className="border rounded p-2"
-            />
-            <input
-              name="tags"
-              value={blog.tags?.join(",") || ""}
-              onChange={(e) =>
-                setBlog((prev) => ({
-                  ...prev,
-                  tags: e.target.value.split(","),
-                }))
-              }
-              placeholder="Tags (comma separated)"
-              className="border rounded p-2"
-            />
+            <div className="md:col-span-1 col-span-2">
+              <input
+                name="metaTitle"
+                value={blog.metaTitle || ""}
+                onChange={handleChange}
+                placeholder="Meta Title"
+                className="border rounded p-2 w-full"
+              />
+            </div>
+            <div className="md:col-span-1 col-span-2">
+              <input
+                name="tags"
+                value={blog.tags?.join(",") || ""}
+                onChange={(e) =>
+                  setBlog((prev) => ({
+                    ...prev,
+                    tags: e.target.value.split(","),
+                  }))
+                }
+                placeholder="Tags (comma separated)"
+                className="border rounded p-2 w-full"
+              />
+            </div>
 
             {/* Checkboxes */}
             <label className="flex items-center space-x-2 col-span-2">

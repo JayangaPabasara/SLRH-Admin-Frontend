@@ -27,7 +27,7 @@ const ParticipantsManagement = () => {
   const [teams, setTeams] = useState([]);
   const [loadingTeams, setLoadingTeams] = useState(false);
 
-  // delete modal (shared)
+  // delete modal
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [itemToDelete, setItemToDelete] = useState(null);
 
@@ -51,7 +51,6 @@ const ParticipantsManagement = () => {
   const fetchPlayers = async () => {
     try {
       const res = await api.get("/player/fetch");
-      console.log(res);
       setPlayers(res.data.data || []);
     } catch (err) {
       console.error("Error fetching players:", err);
@@ -134,7 +133,41 @@ const ParticipantsManagement = () => {
     );
   };
 
-  // parse achievements array robustly
+  const getPlayerCategories = (player) => {
+    const rc = player?.raceCategory;
+    if (!rc) return [];
+
+    if (Array.isArray(rc)) {
+      return rc
+        .flatMap((item) => (item ? item.toString().split(",") : []))
+        .map((s) => s.trim())
+        .filter(Boolean);
+    }
+
+    if (typeof rc === "string") {
+      const trimmed = rc.trim();
+      if (trimmed.startsWith("[") || trimmed.startsWith('["')) {
+        try {
+          const parsed = JSON.parse(trimmed);
+          if (Array.isArray(parsed)) {
+            return parsed
+              .flatMap((item) => (item ? item.toString().split(",") : []))
+              .map((s) => s.trim())
+              .filter(Boolean);
+          }
+        } catch (err) {}
+      }
+
+      return trimmed
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+    }
+
+    return [String(rc).trim()].filter(Boolean);
+  };
+
+  // parse achievements array
   const parseAchievements = (arrLike) => {
     if (!arrLike) return [];
     if (Array.isArray(arrLike) && arrLike.length) {
@@ -143,10 +176,22 @@ const ParticipantsManagement = () => {
         if (typeof first === "string" && first.trim().startsWith("[")) {
           const parsed = JSON.parse(first);
           if (Array.isArray(parsed))
-            return parsed.map((x) => String(x).trim()).filter(Boolean);
+            return parsed
+              .map((x) =>
+                String(x)
+                  .replace(/^\["?|"?\]$/g, "")
+                  .trim()
+              )
+              .filter(Boolean);
         }
       } catch (err) {}
-      return arrLike.map((x) => String(x).trim()).filter(Boolean);
+      return arrLike
+        .map((x) =>
+          String(x)
+            .replace(/^\["?|"?\]$/g, "")
+            .trim()
+        )
+        .filter(Boolean);
     }
     return [];
   };
@@ -241,6 +286,15 @@ const ParticipantsManagement = () => {
     return Array.from(setC);
   }, [teams]);
 
+  const allPlayerRaceCategories = useMemo(() => {
+    const setC = new Set();
+    players.forEach((p) => {
+      const arr = getPlayerCategories(p);
+      arr.forEach((cat) => setC.add(cat));
+    });
+    return Array.from(setC).sort((a, b) => a.localeCompare(b));
+  }, [players]);
+
   const allTeamNames = useMemo(() => teams.map((t) => t.teamName), [teams]);
 
   const filteredTeams = teams.filter((team) => {
@@ -302,10 +356,8 @@ const ParticipantsManagement = () => {
       team: (
         <button
           onClick={() => {
-            // uses robust helper
             const assignedPlayers = getPlayersForTeam(t);
 
-            // also show driversRiders from team model and otherMembers
             const drivers = Array.isArray(t.driversRiders)
               ? t.driversRiders.map((d) => String(d).trim())
               : [];
@@ -517,32 +569,23 @@ const ParticipantsManagement = () => {
         </div>
 
         <FilterModal
-          isOpen={showFilterTeams}
-          onClose={() => setShowFilterTeams(false)}
-          onApply={() => setShowFilterTeams(false)}
-          onClear={() => setFiltersTeams({})}
-          filters={filtersTeams}
+          isOpen={showFilterTeams} 
+          onClose={() => setShowFilterTeams(false)} 
+          onApply={() => setShowFilterTeams(false)} 
+          onClear={() => setFiltersTeams({})} 
+          filters={filtersTeams} 
           setFilters={setFiltersTeams}
           filterConfig={[
             {
               key: "raceCategory",
               label: "Race Category",
               type: "select",
-              options: allRaceCategories.length
-                ? allRaceCategories
-                : ["Beginner", "Amateur", "Pro", "Elite"],
-            },
-            {
-              key: "team",
-              label: "Team",
-              type: "select",
-              options: allTeamNames.length
-                ? allTeamNames
-                : ["Team A", "Team B"],
+              options:
+                allRaceCategories.length > 0 ? allRaceCategories : ["N/A"],
             },
             {
               key: "userRating",
-              label: "Team Rating",
+              label: "User Rating",
               type: "slider",
               min: 1,
               max: 5,
@@ -578,19 +621,19 @@ const ParticipantsManagement = () => {
               </h2>
               <div className="space-y-2">
                 <div>
-                  <strong>Races Participated:</strong>{" "}
+                  <strong>⭐ Races Participated:</strong>{" "}
                   {selectedTeamStats.numberOfRaceParticipated || 0}
                 </div>
                 <div>
-                  <strong>First Place Finishes:</strong>{" "}
+                  <strong>⭐ First Place Finishes:</strong>{" "}
                   {selectedTeamStats.numberOfFirstPlaces || 0}
                 </div>
                 <div>
-                  <strong>Total Trophies:</strong>{" "}
+                  <strong>⭐ Total Trophies:</strong>{" "}
                   {selectedTeamStats.numberOfTrofie || 0}
                 </div>
                 <div>
-                  <strong>Total Winning Prize:</strong> රු{" "}
+                  <strong>⭐ Total Winning Prize:</strong> රු{" "}
                   {selectedTeamStats.totalWinningPrizeAmount || 0}.00
                 </div>
               </div>
@@ -617,12 +660,6 @@ const ParticipantsManagement = () => {
                 <h2 className="text-xl font-bold text-center">
                   Team: {selectedTeamMembers.team.teamName}
                 </h2>
-                <button
-                  onClick={() => setShowTeamMembersModal(false)}
-                  className="text-xl font-bold cursor-pointer"
-                >
-                  &times;
-                </button>
               </div>
 
               <div className="mt-4 grid grid-cols-2 gap-6">
@@ -657,7 +694,7 @@ const ParticipantsManagement = () => {
                 </div>
               </div>
 
-              <div className="text-right mt-6">
+              <div className="text-center mt-6">
                 <button
                   onClick={() => setShowTeamMembersModal(false)}
                   className="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700 cursor-pointer"
@@ -670,7 +707,6 @@ const ParticipantsManagement = () => {
         )}
       </div>
 
-      {/* Best Achievement Modal */}
       {showAchievementModal && achievementModalData && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center"
@@ -681,13 +717,6 @@ const ParticipantsManagement = () => {
               <h2 className="text-xl font-bold">
                 {achievementModalData.title}
               </h2>
-              <button
-                onClick={() => setShowAchievementModal(false)}
-                className="text-2xl font-bold text-gray-700 cursor-pointer"
-                aria-label="Close achievements modal"
-              >
-                &times;
-              </button>
             </div>
 
             <div className="mt-4">
@@ -707,8 +736,10 @@ const ParticipantsManagement = () => {
               )}
             </div>
 
-            <div className="text-right mt-6">
+            <div className="flex justify-center mt-6">
               <button
+                type="button"
+                aria-label="Close achievements modal"
                 onClick={() => setShowAchievementModal(false)}
                 className="px-4 py-2 bg-red-600 text-white rounded cursor-pointer"
               >
@@ -719,7 +750,7 @@ const ParticipantsManagement = () => {
         </div>
       )}
 
-      {/* Shared Delete confirmation */}
+      {/* Delete confirmation */}
       <MessageModal
         isOpen={showDeleteModal}
         onClose={cancelDelete}

@@ -1,3 +1,4 @@
+// Dashboard.jsx  (updated)
 import { useEffect, useState } from "react";
 import { Route, Routes } from "react-router-dom";
 
@@ -35,6 +36,8 @@ import AddNewNews from "../ContentManagement/AddNewNewsOrBlog";
 import EditNews from "../ContentManagement/News/EditNews";
 import EditBlog from "../ContentManagement/Blogs/EditBlog";
 import NotFound from "../NotFound";
+import Unauthorized from "../Unauthorized";
+import RequireRole from "../../components/RequireRole";
 
 const AdminDashboard = () => {
   const [memberName, setMemberName] = useState("");
@@ -62,78 +65,248 @@ const AdminDashboard = () => {
           <Routes>
             <Route path="/dashboard" element={<DashboardContent />} />
 
-            {/* Participants Management Routes */}
+            {/* Participants - Admin only */}
             <Route
               path="/participants-management"
-              element={<ParticipantsManagement />}
+              element={
+                <RequireRole roles={["Admin"]}>
+                  <ParticipantsManagement />
+                </RequireRole>
+              }
             />
-            <Route path="/add-player" element={<AddNewPlayer />} />
-            <Route path="/player-details/:id" element={<PlayerDetails />} />
-            <Route path="/add-team" element={<AddNewTeam />} />
-            <Route path="/team-details/:id" element={<TeamDetails />} />
+            <Route
+              path="/add-player"
+              element={
+                <RequireRole roles={["Admin"]}>
+                  <AddNewPlayer />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="/player-details/:id"
+              element={
+                <RequireRole roles={["Admin"]}>
+                  <PlayerDetails />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="/add-team"
+              element={
+                <RequireRole roles={["Admin"]}>
+                  <AddNewTeam />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="/team-details/:id"
+              element={
+                <RequireRole roles={["Admin"]}>
+                  <TeamDetails />
+                </RequireRole>
+              }
+            />
 
-            {/* Notification Management  Routes*/}
-            <Route path="/push-notifications" element={<PushNotification />} />
+            {/* Notification Management - Admin only */}
+            <Route
+              path="/push-notifications"
+              element={
+                <RequireRole roles={["Admin"]}>
+                  <PushNotification />
+                </RequireRole>
+              }
+            />
             <Route
               path="/notification/add-new-notification"
-              element={<CreateNewNotification />}
+              element={
+                <RequireRole roles={["Admin"]}>
+                  <CreateNewNotification />
+                </RequireRole>
+              }
             />
             <Route
               path="/notification/preview-notification"
-              element={<PreviewNotification />}
+              element={
+                <RequireRole roles={["Admin"]}>
+                  <PreviewNotification />
+                </RequireRole>
+              }
             />
 
-            {/* Race Management  Routes*/}
-            <Route path="/race-management" element={<RaceManagement />} />
-            <Route path="/race/add-new-race" element={<AddNewRace />} />
-            <Route path="/race/edit-race/:id" element={<RaceEdit />} />
+            {/* Race Management - Admin only */}
+            <Route
+              path="/race-management"
+              element={
+                <RequireRole roles={["Admin"]}>
+                  <RaceManagement />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="/race/add-new-race"
+              element={
+                <RequireRole roles={["Admin"]}>
+                  <AddNewRace />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="/race/edit-race/:id"
+              element={
+                <RequireRole roles={["Admin"]}>
+                  <RaceEdit />
+                </RequireRole>
+              }
+            />
             <Route
               path="/race/edit-live-race/:id"
-              element={<LiveRaceStreamDetails />}
+              element={
+                <RequireRole roles={["Admin"]}>
+                  <LiveRaceStreamDetails />
+                </RequireRole>
+              }
             />
-            <Route path="/race/add-new-live-blog/" element={<AddNewBlog />} />
+            <Route
+              path="/race/add-new-live-blog/"
+              element={
+                <RequireRole roles={["Admin"]}>
+                  <AddNewBlog />
+                </RequireRole>
+              }
+            />
             <Route
               path="/race/edit-new-live-blog/:id"
-              element={<LiveBlogDetails />}
+              element={
+                <RequireRole roles={["Admin"]}>
+                  <LiveBlogDetails />
+                </RequireRole>
+              }
             />
 
-            {/* ChampionShip Management */}
+            {/* Championship - Admin only */}
             <Route
               path="/championship-management"
-              element={<Championships />}
+              element={
+                <RequireRole roles={["Admin"]}>
+                  <Championships />
+                </RequireRole>
+              }
             />
             <Route
               path="/championship/add-cretirea"
-              element={<AddNewCriteria />}
+              element={
+                <RequireRole roles={["Admin"]}>
+                  <AddNewCriteria />
+                </RequireRole>
+              }
             />
 
-            {/* Media Management sub-routes */}
-            <Route path="/media-management" element={<MediaManagement />} />
+            {/* Media Management */}
+            {/* Allowed: Admin, Editor (full media), Photographer (photos only) */}
+            <Route
+              path="/media-management"
+              element={
+                <RequireRole roles={["Editor", "Photographer"]}>
+                  <MediaManagement />
+                </RequireRole>
+              }
+            />
             <Route
               path="/media-management/photos-management/add-new-photos"
-              element={<AddNewPhotos />}
+              element={
+                <RequireRole roles={["Editor", "Photographer"]}>
+                  <AddNewPhotos />
+                </RequireRole>
+              }
             />
             <Route
               path="/media-management/video-management/add-new-video"
-              element={<AddNewVideo />}
+              element={
+                <RequireRole roles={["Editor"]}>
+                  <AddNewVideo />
+                </RequireRole>
+              }
             />
             <Route
               path="/media-management/video-management/edit-video"
-              element={<VideoEdit />}
+              element={
+                <RequireRole roles={["Editor"]}>
+                  <VideoEdit />
+                </RequireRole>
+              }
             />
 
-            {/* Content Management sub-routes */}
-            <Route path="/content-management" element={<ContentManagement />} />
-            <Route path="/content/add-new-news" element={<AddNewNews />} />
-            <Route path="/content/edit-news/:id" element={<EditNews />} />
-            <Route path="/content/add-new-blog" element={<AddNewBlog />} />
-            <Route path="/content/edit-blog/:id" element={<EditBlog />} />
+            {/* Content Management - blogs & news */}
+            {/* Allowed: Admin, Reporter, Editor */}
+            <Route
+              path="/content-management"
+              element={
+                <RequireRole roles={["Reporter", "Editor"]}>
+                  <ContentManagement />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="/content/add-new-news"
+              element={
+                <RequireRole roles={["Reporter", "Editor"]}>
+                  <AddNewNews />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="/content/edit-news/:id"
+              element={
+                <RequireRole roles={["Reporter", "Editor"]}>
+                  <EditNews />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="/content/add-new-blog"
+              element={
+                <RequireRole roles={["Reporter", "Editor"]}>
+                  <AddNewBlog />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="/content/edit-blog/:id"
+              element={
+                <RequireRole roles={["Reporter", "Editor"]}>
+                  <EditBlog />
+                </RequireRole>
+              }
+            />
 
-            {/* User Management sub-routes */}
-            <Route path="/user-management" element={<UserManagement />} />
-            <Route path="/fan-detail/:id" element={<FanDetails />} />
-            <Route path="/add-member" element={<AddNewMember />} />
+            {/* User Management - Admin only */}
+            <Route
+              path="/user-management"
+              element={
+                <RequireRole roles={["Admin"]}>
+                  <UserManagement />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="/fan-detail/:id"
+              element={
+                <RequireRole roles={["Admin"]}>
+                  <FanDetails />
+                </RequireRole>
+              }
+            />
+            <Route
+              path="/add-member"
+              element={
+                <RequireRole roles={["Admin"]}>
+                  <AddNewMember />
+                </RequireRole>
+              }
+            />
 
+            {/* Unauthorized and catch-all */}
+            <Route path="/unauthorized" element={<Unauthorized />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </div>

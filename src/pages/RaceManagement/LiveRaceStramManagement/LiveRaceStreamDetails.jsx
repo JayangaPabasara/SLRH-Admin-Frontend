@@ -7,7 +7,7 @@ import { io } from "socket.io-client";
 const SOCKET_URL =
   import.meta.env.MODE === "production"
     ? "https://race-backend.fly.dev"
-    : "http://localhost:5000";
+    : "http://localhost:3000";
 
 const socket = io(SOCKET_URL, {
   transports: ["websocket"],
@@ -29,7 +29,7 @@ const LiveRaceStreamDetails = () => {
   const [fetchingResults, setFetchingResults] = useState(false);
   const [savingResults, setSavingResults] = useState(false);
 
-  // editing state for raceResult rows 
+  // editing state for raceResult rows
   const [editingRow, setEditingRow] = useState(null);
   const [editValues, setEditValues] = useState({});
 
@@ -39,7 +39,7 @@ const LiveRaceStreamDetails = () => {
   // socket
   const socketRef = useRef(null);
 
-  // fetch race 
+  // fetch race
   const fetchRace = async () => {
     try {
       setLoadingRace(true);
@@ -70,7 +70,7 @@ const LiveRaceStreamDetails = () => {
     fetchRace();
   }, [id]);
 
-  // leaderboard API helpers 
+  // leaderboard API helpers
   const fetchLeaderboard = async () => {
     if (!race || !race._id) return;
     setFetchingLeaderboard(true);
@@ -96,7 +96,7 @@ const LiveRaceStreamDetails = () => {
   useEffect(() => {
     // try to load leaderboard when race loads
     if (race && race._id) fetchLeaderboard();
-    // also fetch existing race results 
+    // also fetch existing race results
     if (race && race._id) fetchRaceResults();
   }, [race && race._id]);
 
@@ -143,7 +143,7 @@ const LiveRaceStreamDetails = () => {
     }
   };
 
-  // drag & drop for position 
+  // drag & drop for position
   const onDragStart = (e, draggedId) => {
     dragSrcId.current = draggedId;
     e.dataTransfer.effectAllowed = "move";
@@ -167,23 +167,32 @@ const LiveRaceStreamDetails = () => {
 
     const list = [...leaderboard];
     const srcIndex = list.findIndex((r) => String(r._id) === String(srcId));
-    const targetIndex = list.findIndex((r) => String(r._id) === String(targetId));
+    const targetIndex = list.findIndex(
+      (r) => String(r._id) === String(targetId)
+    );
     if (srcIndex === -1 || targetIndex === -1) return;
 
     const [moved] = list.splice(srcIndex, 1);
     list.splice(targetIndex, 0, moved);
 
-    const updatedList = list.map((item, idx) => ({ ...item, position: idx + 1 }));
+    const updatedList = list.map((item, idx) => ({
+      ...item,
+      position: idx + 1,
+    }));
 
     setLeaderboard(updatedList);
 
     try {
       const updates = [];
       for (const item of updatedList) {
-        const original = leaderboard.find((o) => String(o._id) === String(item._id));
+        const original = leaderboard.find(
+          (o) => String(o._id) === String(item._id)
+        );
         if (!original) continue;
         if (Number(original.position) !== Number(item.position)) {
-          updates.push(api.put(`/leaderboard/${item._id}`, { position: item.position }));
+          updates.push(
+            api.put(`/leaderboard/${item._id}`, { position: item.position })
+          );
         }
       }
       if (updates.length > 0) {
@@ -199,12 +208,14 @@ const LiveRaceStreamDetails = () => {
     }
   };
 
-  // lap inline editing 
+  // lap inline editing
   const handleLapChange = (entryId, newLap) => {
     if (!/^\d*$/.test(newLap)) return;
     setLeaderboard((prev) => {
       if (!prev) return prev;
-      return prev.map((r) => (String(r._id) === String(entryId) ? { ...r, lap: String(newLap) } : r));
+      return prev.map((r) =>
+        String(r._id) === String(entryId) ? { ...r, lap: String(newLap) } : r
+      );
     });
   };
 
@@ -218,7 +229,9 @@ const LiveRaceStreamDetails = () => {
       return;
     }
     try {
-      await updateLeaderboardEntry(entry._id, { lap: String(entry.lap ?? "0") });
+      await updateLeaderboardEntry(entry._id, {
+        lap: String(entry.lap ?? "0"),
+      });
       toast.success("Lap saved");
     } catch (err) {
       toast.error("Failed to save lap");
@@ -248,11 +261,17 @@ const LiveRaceStreamDetails = () => {
         const byId = id ? prev.find((p) => String(p._id) === String(id)) : null;
         if (byId) {
           return prev
-            .map((p) => (String(p._id) === String(id) ? { ...p, ...updated } : p))
+            .map((p) =>
+              String(p._id) === String(id) ? { ...p, ...updated } : p
+            )
             .sort((a, b) => (a.position || 0) - (b.position || 0));
         } else if (updated.playerId) {
           return prev
-            .map((p) => (String(p.playerId) === String(updated.playerId) ? { ...p, ...updated } : p))
+            .map((p) =>
+              String(p.playerId) === String(updated.playerId)
+                ? { ...p, ...updated }
+                : p
+            )
             .sort((a, b) => (a.position || 0) - (b.position || 0));
         }
         return prev;
@@ -291,7 +310,9 @@ const LiveRaceStreamDetails = () => {
       const msg = err?.response?.data?.message || "";
       console.error("saveRaceResults err", err?.response || err);
       if (msg.toLowerCase().includes("already saved")) {
-        toast.info("Results already saved for this race. Loading saved results...");
+        toast.info(
+          "Results already saved for this race. Loading saved results..."
+        );
         await fetchRaceResults();
       } else {
         toast.error(msg || "Failed to save race results");
@@ -310,6 +331,25 @@ const LiveRaceStreamDetails = () => {
       const data = res.data?.data || res.data;
       const arr = Array.isArray(data) ? data : data?.data || [];
       setRaceResults(arr);
+
+      console.log(leaderboard);
+
+      // auto update status of race
+      if (
+        leaderboard &&
+        leaderboard.length > 0 &&
+        leaderboard.every((l) => l.status === "Finished") &&
+        arr.length > 0
+      ) {
+        try {
+          await api.put(`/race/update/${race._id}`, {
+            liveCoverage: { streamStatus: "Ended" },
+          });
+          toast.info("Race marked as Ended");
+        } catch (e) {
+          console.error(e);
+        }
+      }
     } catch (err) {
       console.error("fetchRaceResults err", err);
       const status = err?.response?.status;
@@ -343,8 +383,12 @@ const LiveRaceStreamDetails = () => {
 
   const saveEditedResult = async (resultId) => {
     const payload = {
-      ...(editValues.totalTime !== undefined && { totalTime: editValues.totalTime }),
-      ...(editValues.bestLapTime !== undefined && { bestLapTime: editValues.bestLapTime }),
+      ...(editValues.totalTime !== undefined && {
+        totalTime: editValues.totalTime,
+      }),
+      ...(editValues.bestLapTime !== undefined && {
+        bestLapTime: editValues.bestLapTime,
+      }),
     };
     if (!payload.totalTime && !payload.bestLapTime) {
       toast.info("No changes to save");
@@ -355,7 +399,11 @@ const LiveRaceStreamDetails = () => {
       const updated = res.data?.data || res.data;
       toast.success("Result updated");
       // update local state
-      setRaceResults((prev) => prev.map((r) => (String(r._id) === String(resultId) ? { ...r, ...updated } : r)));
+      setRaceResults((prev) =>
+        prev.map((r) =>
+          String(r._id) === String(resultId) ? { ...r, ...updated } : r
+        )
+      );
       cancelEditing();
     } catch (err) {
       console.error("saveEditedResult err", err);
@@ -391,9 +439,12 @@ const LiveRaceStreamDetails = () => {
     <div className="max-w-6xl mx-auto p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-semibold font-bebas tracking-wider">{race.name}</h1>
+          <h1 className="text-3xl font-semibold font-bebas tracking-wider">
+            {race.name}
+          </h1>
           <div className="text-sm font-bebas tracking-wider text-gray-600">
-            {race.trackName} • {race.location} • {new Date(race.date).toLocaleDateString()}
+            {race.trackName} • {race.location} •{" "}
+            {new Date(race.date).toLocaleDateString()}
           </div>
         </div>
       </div>
@@ -407,7 +458,8 @@ const LiveRaceStreamDetails = () => {
               const extractYouTubeId = (url) => {
                 if (!url) return null;
                 try {
-                  const re = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|v\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/;
+                  const re =
+                    /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|v\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/;
                   const m = url.match(re);
                   if (m && m[1]) return m[1];
                 } catch {}
@@ -438,81 +490,123 @@ const LiveRaceStreamDetails = () => {
                   />
                 );
               }
-              return <div className="p-6 text-center text-gray-500">No live video link provided for this race.</div>;
+              return (
+                <div className="p-6 text-center text-gray-500">
+                  No live video link provided for this race.
+                </div>
+              );
             })()}
           </div>
 
           <div className="mt-3 flex items-center justify-between">
             <div className="text-sm text-gray-600">
               Status:{" "}
-              <span className={`font-medium ${race.liveCoverage?.streamStatus === "Live" ? "text-green-600" : "text-gray-700"}`}>
+              <span
+                className={`font-medium ${
+                  race.liveCoverage?.streamStatus === "Live"
+                    ? "text-green-600"
+                    : "text-gray-700"
+                }`}
+              >
                 {race.liveCoverage?.streamStatus || "Offline"}
               </span>
-              {race.liveCoverage?.platform ? ` • ${race.liveCoverage.platform}` : ""}
+              {race.liveCoverage?.platform
+                ? ` • ${race.liveCoverage.platform}`
+                : ""}
             </div>
             <div className="text-sm text-gray-500">
-              {race.liveCoverage?.scheduledDateTime ? `Scheduled: ${new Date(race.liveCoverage.scheduledDateTime).toLocaleString()}` : ""}
+              {race.liveCoverage?.scheduledDateTime
+                ? `Scheduled: ${new Date(
+                    race.liveCoverage.scheduledDateTime
+                  ).toLocaleString()}`
+                : ""}
             </div>
           </div>
         </div>
 
         {/* Chat embed */}
         <div>
-          {race.liveCoverage?.chatEmbed && (race.liveCoverage?.platform || "").toLowerCase().includes("youtube") ? (
-            <div className="border rounded overflow-hidden" style={{ minHeight: 360 }}>
-              <iframe
-                title="Live chat"
-                src={`https://www.youtube.com/live_chat?v=${(function () {
-                  const extractYouTubeId = (url) => {
-                    if (!url) return null;
-                    try {
-                      const re = /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|v\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/;
-                      const m = url.match(re);
-                      if (m && m[1]) return m[1];
-                    } catch {}
-                    return null;
-                  };
-                  return extractYouTubeId(race.liveCoverage?.liveRaceLink || "") || "";
-                })()}&embed_domain=${window?.location?.hostname || ""}`}
-                frameBorder="0"
-                sandbox="allow-scripts allow-same-origin allow-popups"
-                className="w-full h-full"
-                style={{ minHeight: 360 }}
-              />
-            </div>
-          ) : (
-            <div className="border rounded p-4 text-sm text-gray-500">
-              Chat embed not available for this platform or chat embed not enabled.
-              {race.liveCoverage?.liveRaceLink && (
-                <div className="mt-2">
-                  Link:{" "}
-                  <a href={race.liveCoverage.liveRaceLink} target="_blank" rel="noreferrer" className="text-blue-600 underline">
-                    Open stream
-                  </a>
+          {race.liveCoverage?.chatEmbed &&
+            (() => {
+              const extractYouTubeId = (url) => {
+                if (!url) return null;
+                try {
+                  const re =
+                    /(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|v\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/;
+                  const m = url.match(re);
+                  if (m && m[1]) return m[1];
+                } catch {}
+                return null;
+              };
+              const ytId = extractYouTubeId(
+                race.liveCoverage?.liveRaceLink || ""
+              );
+              return ytId ? (
+                <div
+                  className="border rounded overflow-hidden"
+                  style={{ minHeight: 360 }}
+                >
+                  <iframe
+                    title="Live chat"
+                    src={`https://www.youtube.com/live_chat?v=${ytId}&embed_domain=${window.location.hostname}`}
+                    frameBorder="0"
+                    sandbox="allow-scripts allow-same-origin allow-popups"
+                    className="w-full h-full"
+                    style={{ minHeight: 360 }}
+                  />
                 </div>
-              )}
-            </div>
-          )}
+              ) : (
+                <div className="border rounded p-4 text-sm text-gray-500">
+                  Chat embed not available for this platform or chat embed not
+                  enabled.
+                  {race.liveCoverage?.liveRaceLink && (
+                    <div className="mt-2">
+                      Link:{" "}
+                      <a
+                        href={race.liveCoverage.liveRaceLink}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-blue-600 underline"
+                      >
+                        Open stream
+                      </a>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
         </div>
       </div>
 
       {/* Participants */}
       <div className="bg-white border rounded p-4">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="font-semibold font-bebas tracking-wider">Participants</h3>
+          <h3 className="font-semibold font-bebas tracking-wider">
+            Participants
+          </h3>
           <div className="flex items-center gap-2">
-            <button onClick={handleCreateLeaderboard} disabled={creating} className="px-4 py-2 font-bebas tracking-wider bg-green-600 text-white rounded disabled:opacity-60">
+            <button
+              onClick={handleCreateLeaderboard}
+              disabled={creating}
+              className="px-4 py-2 font-bebas tracking-wider bg-green-600 text-white rounded disabled:opacity-60"
+            >
               {creating ? "Creating..." : "Create Leaderboard"}
             </button>
 
-            <button onClick={fetchLeaderboard} disabled={fetchingLeaderboard} className="px-3 py-2 font-bebas tracking-wider bg-gray-200 rounded">
+            <button
+              onClick={fetchLeaderboard}
+              disabled={fetchingLeaderboard}
+              className="px-3 py-2 font-bebas tracking-wider bg-gray-200 rounded"
+            >
               {fetchingLeaderboard ? "Loading..." : "Load Leaderboard"}
             </button>
           </div>
         </div>
 
         {participantsFromRace().length === 0 ? (
-          <div className="text-sm text-gray-500">No participants added to this race.</div>
+          <div className="text-sm text-gray-500">
+            No participants added to this race.
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
@@ -540,12 +634,20 @@ const LiveRaceStreamDetails = () => {
       {/* Leaderboard */}
       <div className="bg-white border rounded p-4">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="font-semibold font-bebas tracking-wider">Leaderboard</h3>
+          <h3 className="font-semibold font-bebas tracking-wider">
+            Leaderboard
+          </h3>
           <div className="flex items-center gap-3">
-            <div className="text-sm text-gray-500">{leaderboard ? `${leaderboard.length} entries` : "Not initialized"}</div>
+            <div className="text-sm text-gray-500">
+              {leaderboard
+                ? `${leaderboard.length} entries`
+                : "Not initialized"}
+            </div>
             <button
               onClick={handleSaveResults}
-              disabled={savingResults || !leaderboard || leaderboard.length === 0}
+              disabled={
+                savingResults || !leaderboard || leaderboard.length === 0
+              }
               className="px-3 py-2 font-bebas tracking-wider bg-blue-600 text-white rounded disabled:opacity-60"
             >
               {savingResults ? "Saving..." : "Save Race Result"}
@@ -566,54 +668,92 @@ const LiveRaceStreamDetails = () => {
                 </tr>
               </thead>
               <tbody>
-                {leaderboard.slice().sort((a, b) => (a.position || 0) - (b.position || 0)).map((row) => (
-                  <tr key={row._id} className="border-t hover:shadow-md transition-transform transform hover:-translate-y-0.5 cursor-grab" draggable onDragStart={(e) => onDragStart(e, row._id)} onDragOver={onDragOver} onDrop={(e) => onDrop(e, row._id)}>
-                    <td className="py-2 px-3 font-medium">{row.position ?? "—"}</td>
-                    <td className="py-2 px-3">{row.driverName ?? "—"}</td>
-                    <td className="py-2 px-3">{row.team ?? "—"}</td>
-                    <td className="py-2 px-3">
-                      <div className="flex items-center gap-2">
-                        <input type="text" value={String(row.lap ?? "0")} onChange={(e) => handleLapChange(row._id, e.target.value)} onBlur={() => handleLapBlur(row)} className="w-20 border rounded px-2 py-1 text-sm" />
-                        <div className="text-xs text-gray-500">{`/ ${race.lapCount ?? 0}`}</div>
-                      </div>
-                    </td>
-                    <td className="py-2 px-3">
-                      <select value={row.status || ""} onChange={async (e) => {
-                        const newStatus = e.target.value;
-                        try {
-                          await updateLeaderboardEntry(row._id, { status: newStatus });
-                          toast.success("Status updated");
-                        } catch (err) {
-                          toast.error("Failed to update status");
-                        }
-                      }} className="border rounded px-2 py-1 text-sm">
-                        <option value="In Track">In Track</option>
-                        <option value="Pit Stop">Pit Stop</option>
-                        <option value="Injured">Injured</option>
-                        <option value="Finished">Finished</option>
-                      </select>
-                    </td>
-                  </tr>
-                ))}
+                {leaderboard
+                  .slice()
+                  .sort((a, b) => (a.position || 0) - (b.position || 0))
+                  .map((row) => (
+                    <tr
+                      key={row._id}
+                      className="border-t hover:shadow-md transition-transform transform hover:-translate-y-0.5 cursor-grab"
+                      draggable
+                      onDragStart={(e) => onDragStart(e, row._id)}
+                      onDragOver={onDragOver}
+                      onDrop={(e) => onDrop(e, row._id)}
+                    >
+                      <td className="py-2 px-3 font-medium">
+                        {row.position ?? "—"}
+                      </td>
+                      <td className="py-2 px-3">{row.driverName ?? "—"}</td>
+                      <td className="py-2 px-3">{row.team ?? "—"}</td>
+                      <td className="py-2 px-3">
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            value={String(row.lap ?? "0")}
+                            onChange={(e) =>
+                              handleLapChange(row._id, e.target.value)
+                            }
+                            onBlur={() => handleLapBlur(row)}
+                            className="w-20 border rounded px-2 py-1 text-sm"
+                          />
+                          <div className="text-xs text-gray-500">{`/ ${
+                            race.lapCount ?? 0
+                          }`}</div>
+                        </div>
+                      </td>
+                      <td className="py-2 px-3">
+                        <select
+                          value={row.status || ""}
+                          onChange={async (e) => {
+                            const newStatus = e.target.value;
+                            try {
+                              await updateLeaderboardEntry(row._id, {
+                                status: newStatus,
+                              });
+                              toast.success("Status updated");
+                            } catch (err) {
+                              toast.error("Failed to update status");
+                            }
+                          }}
+                          className="border rounded px-2 py-1 text-sm"
+                        >
+                          <option value="In Track">In Track</option>
+                          <option value="Pit Stop">Pit Stop</option>
+                          <option value="Injured">Injured</option>
+                          <option value="Finished">Finished</option>
+                        </select>
+                      </td>
+                    </tr>
+                  ))}
               </tbody>
             </table>
           </div>
         ) : (
-          <div className="text-sm text-gray-500">Leaderboard not initialized yet.</div>
+          <div className="text-sm text-gray-500">
+            Leaderboard not initialized yet.
+          </div>
         )}
       </div>
 
       {/* Race Results */}
       <div className="bg-white border rounded p-4">
         <div className="flex items-center justify-between mb-3">
-          <h3 className="font-semibold font-bebas tracking-wider">Saved Race Results</h3>
-          <div className="text-sm text-gray-500">{fetchingResults ? "Loading..." : `${raceResults.length} saved`}</div>
+          <h3 className="font-semibold font-bebas tracking-wider">
+            Saved Race Results
+          </h3>
+          <div className="text-sm text-gray-500">
+            {fetchingResults ? "Loading..." : `${raceResults.length} saved`}
+          </div>
         </div>
 
         {fetchingResults ? (
-          <div className="p-4 text-center text-gray-500">Loading saved results...</div>
+          <div className="p-4 text-center text-gray-500">
+            Loading saved results...
+          </div>
         ) : raceResults.length === 0 ? (
-          <div className="p-4 text-sm text-gray-500">No saved results for this race yet.</div>
+          <div className="p-4 text-sm text-gray-500">
+            No saved results for this race yet.
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
@@ -639,7 +779,13 @@ const LiveRaceStreamDetails = () => {
                     {/* totalTime editable */}
                     <td className="py-2 px-3">
                       {editingRow === r._id ? (
-                        <input value={editValues.totalTime ?? ""} onChange={(e) => handleEditChange("totalTime", e.target.value)} className="border rounded px-2 py-1 text-sm w-40" />
+                        <input
+                          value={editValues.totalTime ?? ""}
+                          onChange={(e) =>
+                            handleEditChange("totalTime", e.target.value)
+                          }
+                          className="border rounded px-2 py-1 text-sm w-40"
+                        />
                       ) : (
                         <div>{r.totalTime}</div>
                       )}
@@ -648,7 +794,13 @@ const LiveRaceStreamDetails = () => {
                     {/* bestLapTime editable */}
                     <td className="py-2 px-3">
                       {editingRow === r._id ? (
-                        <input value={editValues.bestLapTime ?? ""} onChange={(e) => handleEditChange("bestLapTime", e.target.value)} className="border rounded px-2 py-1 text-sm w-40" />
+                        <input
+                          value={editValues.bestLapTime ?? ""}
+                          onChange={(e) =>
+                            handleEditChange("bestLapTime", e.target.value)
+                          }
+                          className="border rounded px-2 py-1 text-sm w-40"
+                        />
                       ) : (
                         <div>{r.bestLapTime}</div>
                       )}
@@ -657,12 +809,27 @@ const LiveRaceStreamDetails = () => {
                     <td className="py-2 px-3">
                       {editingRow === r._id ? (
                         <div className="flex gap-2">
-                          <button onClick={() => saveEditedResult(r._id)} className="px-3 py-1 font-bebas tracking-wider bg-green-600 text-white rounded text-sm">Save</button>
-                          <button onClick={cancelEditing} className="px-3 py-1 bg-gray-200 font-bebas tracking-wider rounded text-sm">Cancel</button>
+                          <button
+                            onClick={() => saveEditedResult(r._id)}
+                            className="px-3 py-1 font-bebas tracking-wider bg-green-600 text-white rounded text-sm"
+                          >
+                            Save
+                          </button>
+                          <button
+                            onClick={cancelEditing}
+                            className="px-3 py-1 bg-gray-200 font-bebas tracking-wider rounded text-sm"
+                          >
+                            Cancel
+                          </button>
                         </div>
                       ) : (
                         <div className="flex gap-2">
-                          <button onClick={() => startEditing(r)} className="px-3 py-1 bg-blue-600 font-bebas tracking-wider text-white rounded text-sm">Edit Time</button>
+                          <button
+                            onClick={() => startEditing(r)}
+                            className="px-3 py-1 bg-blue-600 font-bebas tracking-wider text-white rounded text-sm"
+                          >
+                            Edit Time
+                          </button>
                         </div>
                       )}
                     </td>

@@ -8,16 +8,14 @@ const ContentManagement = () => {
   const navigate = useNavigate();
   return (
     <>
-      <div className="ml-5">
+      <div className="bg-white shadow-md rounded-xl p-6">
         <AddBtn
           label="Add New News Or Blog"
           onClick={() => navigate("/admin/content/add-new-news")}
         />
-      </div>
-      <div>
         <NewsList />
       </div>
-      <div>
+      <div className="bg-white shadow-md rounded-xl p-6 mt-5">
         <BlogList />
       </div>
     </>

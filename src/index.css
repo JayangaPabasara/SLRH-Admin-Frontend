@@ -42,3 +42,13 @@
 .animate-pulseBounce {
   animation: pulseBounce 1.5s ease-in-out infinite;
 }
+
+.scrollable-container::-webkit-scrollbar {
+  display: none;
+}
+
+.scrollable-container {
+  -ms-overflow-style: none; 
+  scrollbar-width: none;
+}
+

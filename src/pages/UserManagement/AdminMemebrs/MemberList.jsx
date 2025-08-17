@@ -4,13 +4,16 @@ import MessageModal from "../../../components/common/MessageModal";
 import DeleteBtn from "../../../components/common/DeleteBtn";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
-import AddBtn from "../../../components/common/AddBtn.jsx";
+import AddBtn from "../../../components/common/AddBtn";
+import SearchBar from "../../../components/common/SearchBar";
 
 const MemberList = () => {
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [selectedMember, setSelectedMember] = useState(null);
+
+  const [searchTerm, setSearchTerm] = useState("");
 
   const navigate = useNavigate();
 
@@ -41,12 +44,18 @@ const MemberList = () => {
     fetchAllMembers();
   }, []);
 
+  const filteredMembers = members.filter(
+    (member) =>
+      member.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      member.email.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
   // Toggle status on span click
   const toggleStatus = async (member) => {
     try {
       const updatedStatus = !member.isActive;
       await api.patch(`/user/admin/toggle-status/${member._id}`, {
-        status: updatedStatus ? "Active" : "Inactive",
+        isActive: updatedStatus, // <-- send boolean, not text
       });
 
       toast.success(
@@ -114,10 +123,21 @@ const MemberList = () => {
       <h1 className="text-2xl font-bebas font-bold text-gray-800 mb-6 border-b border-gray-200">
         Admin Members
       </h1>
-      <AddBtn
-        label="Add New Member"
-        onClick={() => navigate("/admin/add-member")}
-      />
+
+      <div className="flex justify-between items-center mb-4">
+        <AddBtn
+          label="Add New Member"
+          onClick={() => navigate("/admin/add-member")}
+        />
+        <SearchBar
+          searchTerm={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+        />
+      </div>
+      {!loading && filteredMembers.length === 0 && (
+        <p className="p-4 text-center text-gray-500">No members found.</p>
+      )}
+
       <div className="overflow-x-auto rounded-3xl border border-gray-200 mt-5">
         <table className="min-w-full text-left border border-gray-200">
           <thead>
@@ -134,7 +154,7 @@ const MemberList = () => {
             </tr>
           </thead>
           <tbody>
-            {members.map((member, idx) => (
+            {filteredMembers.map((member, idx) => (
               <tr
                 key={member._id}
                 className={idx % 2 === 0 ? "bg-white" : "bg-gray-100"}

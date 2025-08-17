@@ -50,9 +50,10 @@ const AddNewMember = () => {
 
   return (
     <div className="max-w-lg mx-auto bg-white p-8 rounded-xl shadow-md mt-6">
-      <h2 className="text-2xl font-bebas tracking-wider text-center font-bold text-gray-800 mb-6 border-b pb-3">
+      <h2 className="text-3xl font-bebas mb-6 text-center">
         Add New Admin Panel Member
       </h2>
+      
 
       <form onSubmit={handleSubmit} className="space-y-5">
         {/* Full Name */}

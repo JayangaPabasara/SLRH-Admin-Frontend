@@ -7,12 +7,19 @@ import FilterBtn from "../../../components/common/FilterBtn";
 import FilterModal from "../../../components/common/FilterModal";
 import SearchBar from "../../../components/common/SearchBar";
 import { toast } from "react-toastify";
+import MessageModal from "../../../components/common/MessageModal.jsx";
 
 const RaceList = () => {
   const navigate = useNavigate();
 
   const [races, setRaces] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  // Delete modal
+  const [deleteModal, setDeleteModal] = useState({
+    open: false,
+    race: null,
+  });
 
   // Participant modal
   const [participantsModal, setParticipantsModal] = useState({
@@ -197,19 +204,31 @@ const RaceList = () => {
       toast.error("Unable to delete: missing race id.");
       return;
     }
-    const ok = window.confirm(
-      `Delete race "${race.name}"? This cannot be undone.`
-    );
-    if (!ok) return;
 
+    // prevent delete unless status is Offline
+    const status = race.liveCoverage?.streamStatus || "Offline";
+    if (status !== "Offline") {
+      toast.error(
+        `Cannot delete a race in "${status}" state. Only Offline races can be deleted.`
+      );
+      return;
+    }
+
+    setDeleteModal({ open: true, race });
+  };
+
+  const confirmDelete = async () => {
+    const { race } = deleteModal;
     try {
       await api.delete(`/race/delete/${race._id}`);
-      toast.success("Race deleted");
+      toast.success("Race deleted Successfull.");
       fetchRaces();
     } catch (err) {
       console.error("Delete failed:", err);
       const msg = err?.response?.data?.message || "Failed to delete race";
       toast.error(msg);
+    } finally {
+      setDeleteModal({ open: false, race: null });
     }
   };
 
@@ -276,6 +295,13 @@ const RaceList = () => {
           onDelete={handleDelete}
         />
       )}
+
+      {/* Delete Confirmation */}
+      <MessageModal
+        isOpen={deleteModal.open}
+        onClose={() => setDeleteModal({ open: false, race: null })}
+        onConfirm={confirmDelete}
+      />
 
       {/* Participants modal */}
       {participantsModal.open && (

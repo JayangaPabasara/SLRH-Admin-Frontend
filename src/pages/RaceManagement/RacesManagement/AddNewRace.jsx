@@ -7,6 +7,24 @@ import SubmitButton from "../../../components/common/SubmitButton.jsx";
 const AddNewRace = () => {
   const navigate = useNavigate();
 
+  const lettersNumbersRegex = /^[a-zA-Z0-9\s]+$/;
+
+  // Define required fields array
+  const requiredFields = [
+    "name",
+    "category",
+    "season",
+    "description",
+    "trackName",
+    "location",
+    "lapDistance",
+    "lapCount",
+    "date",
+    "startTime",
+    "duration",
+    "raceDirectorName",
+  ];
+
   const [formData, setFormData] = useState({
     name: "",
     category: "",
@@ -93,6 +111,13 @@ const AddNewRace = () => {
       if (bannerPreview) URL.revokeObjectURL(bannerPreview);
     };
   }, []);
+
+  const isFutureDate = (dateStr) => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const inputDate = new Date(dateStr);
+    return inputDate >= today;
+  };
 
   // generic form change handler
   const handleChange = (e) => {
@@ -243,9 +268,33 @@ const AddNewRace = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    // basic validation
-    if (!formData.name.trim() || !formData.trackName.trim()) {
-      toast.error("Please fill required fields (Name, Track Name, etc.).");
+    // Basic validation - check required fields
+    for (const field of requiredFields) {
+      if (!formData[field] || !formData[field].toString().trim()) {
+        toast.error(`Field "${field}" is required.`);
+        return;
+      }
+    }
+
+    // Check required prizes
+    const requiredPrizes = ["firstPlace", "secondPlace", "thirdPlace"];
+    for (const prize of requiredPrizes) {
+      if (
+        !formData.prizes[prize] ||
+        !formData.prizes[prize].toString().trim()
+      ) {
+        toast.error(
+          `${prize
+            .replace(/([A-Z])/g, " $1")
+            .replace(/^./, (str) => str.toUpperCase())} prize is required.`
+        );
+        return;
+      }
+    }
+
+    // Check if at least one participant is added
+    if (formData.participants.length === 0) {
+      toast.error("At least one participant is required.");
       return;
     }
 
@@ -255,6 +304,45 @@ const AddNewRace = () => {
     ) {
       toast.error("Please provide scheduled date & time for the stream.");
       return;
+    }
+
+    // Letters & numbers validation
+    const lettersNumberFields = ["location", "duration", "raceDirectorName"];
+    for (const field of lettersNumberFields) {
+      if (formData[field] && !lettersNumbersRegex.test(formData[field])) {
+        toast.error(`Field "${field}" can only contain letters and numbers.`);
+        return;
+      }
+    }
+
+    // Prizes validation
+    for (const [key, value] of Object.entries(formData.prizes)) {
+      if (value && !lettersNumbersRegex.test(value)) {
+        toast.error(`Prize "${key}" can only contain letters and numbers.`);
+        return;
+      }
+    }
+
+    // Date validation
+    if (!isFutureDate(formData.date)) {
+      toast.error("Date cannot be in the past.");
+      return;
+    }
+
+    // Participants validation
+    const positions = new Set();
+    for (const p of formData.participants) {
+      if (!p.team) {
+        toast.error(`Participant "${p.playerName}" must have a team selected.`);
+        return;
+      }
+      if (positions.has(p.startingPosition)) {
+        toast.error(
+          `Starting position "${p.startingPosition}" is already taken.`
+        );
+        return;
+      }
+      positions.add(p.startingPosition);
     }
 
     setSubmitting(true);
@@ -323,14 +411,14 @@ const AddNewRace = () => {
 
   return (
     <div className="max-w-3xl mx-auto p-6 bg-white rounded-lg shadow-md">
-      <h2 className="text-3xl font-semibold font-bebas tracking-wider mb-6 text-center">
-        Add New Race
-      </h2>
+      <h2 className="text-3xl font-bebas mb-6 text-center">Add New Race</h2>
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Basic Info */}
         <div>
-          <label className="block mb-1 font-medium">Race Name</label>
+          <label className="block mb-1 font-medium">
+            Race Name <span className="text-red-500">*</span>
+          </label>
           <input
             name="name"
             value={formData.name}
@@ -341,7 +429,9 @@ const AddNewRace = () => {
         </div>
 
         <div>
-          <label className="block mb-1 font-medium">Category</label>
+          <label className="block mb-1 font-medium">
+            Race Category <span className="text-red-500">*</span>
+          </label>
           <input
             name="category"
             value={formData.category}
@@ -352,7 +442,9 @@ const AddNewRace = () => {
         </div>
 
         <div>
-          <label className="block mb-1 font-medium">Season</label>
+          <label className="block mb-1 font-medium">
+            Season <span className="text-red-500">*</span>
+          </label>
           <input
             name="season"
             value={formData.season}
@@ -363,7 +455,9 @@ const AddNewRace = () => {
         </div>
 
         <div>
-          <label className="block mb-1 font-medium">Description</label>
+          <label className="block mb-1 font-medium">
+            Description <span className="text-red-500">*</span>
+          </label>
           <textarea
             name="description"
             value={formData.description}
@@ -374,7 +468,9 @@ const AddNewRace = () => {
 
         {/* Venue */}
         <div>
-          <label className="block mb-1 font-medium">Track Name</label>
+          <label className="block mb-1 font-medium">
+            Track Name <span className="text-red-500">*</span>
+          </label>
           <input
             name="trackName"
             value={formData.trackName}
@@ -385,7 +481,9 @@ const AddNewRace = () => {
         </div>
 
         <div>
-          <label className="block mb-1 font-medium">Location</label>
+          <label className="block mb-1 font-medium">
+            Location <span className="text-red-500">*</span>
+          </label>
           <input
             name="location"
             value={formData.location}
@@ -397,7 +495,9 @@ const AddNewRace = () => {
 
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block mb-1 font-medium">Lap Distance (km)</label>
+            <label className="block mb-1 font-medium">
+              Lap Distance (km) <span className="text-red-500">*</span>
+            </label>
             <input
               type="number"
               name="lapDistance"
@@ -410,7 +510,9 @@ const AddNewRace = () => {
             />
           </div>
           <div>
-            <label className="block mb-1 font-medium">Lap Count</label>
+            <label className="block mb-1 font-medium">
+              Lap Count <span className="text-red-500">*</span>
+            </label>
             <input
               type="number"
               name="lapCount"
@@ -426,7 +528,9 @@ const AddNewRace = () => {
         {/* Timing */}
         <div className="grid grid-cols-3 gap-4">
           <div>
-            <label className="block mb-1 font-medium">Date</label>
+            <label className="block mb-1 font-medium">
+              Date <span className="text-red-500">*</span>
+            </label>
             <input
               type="date"
               name="date"
@@ -437,7 +541,9 @@ const AddNewRace = () => {
             />
           </div>
           <div>
-            <label className="block mb-1 font-medium">Start Time</label>
+            <label className="block mb-1 font-medium">
+              Start Time <span className="text-red-500">*</span>
+            </label>
             <input
               type="time"
               name="startTime"
@@ -448,7 +554,9 @@ const AddNewRace = () => {
             />
           </div>
           <div>
-            <label className="block mb-1 font-medium">Duration</label>
+            <label className="block mb-1 font-medium">
+              Duration <span className="text-red-500">*</span>
+            </label>
             <input
               name="duration"
               value={formData.duration}
@@ -462,7 +570,9 @@ const AddNewRace = () => {
 
         {/* Officials */}
         <div>
-          <label className="block mb-1 font-medium">Race Director Name</label>
+          <label className="block mb-1 font-medium">
+            Race Director Name <span className="text-red-500">*</span>
+          </label>
           <input
             name="raceDirectorName"
             value={formData.raceDirectorName}
@@ -529,7 +639,9 @@ const AddNewRace = () => {
 
         {/* Participants */}
         <div>
-          <label className="block mb-1 font-medium">Participants</label>
+          <label className="block mb-1 font-medium">
+            Participants <span className="text-red-500">*</span>
+          </label>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 mb-2">
             <select
               name="playerId"
@@ -550,7 +662,7 @@ const AddNewRace = () => {
               name="startingPosition"
               value={participantRow.startingPosition}
               onChange={handleParticipantChange}
-              placeholder="Start Pos"
+              placeholder="Start Position"
               className="w-full border rounded px-3 py-2"
               min="1"
             />
@@ -628,12 +740,15 @@ const AddNewRace = () => {
         </div>
 
         <div>
-          <label className="block mb-1 font-medium">Track Status</label>
+          <label className="block mb-1 font-medium">
+            Track Status <span className="text-red-500">*</span>
+          </label>
           <select
             name="trackStatus"
             value={formData.trackStatus}
             onChange={handleChange}
             className="w-full border rounded px-3 py-2"
+            required
           >
             <option value="">Select Track Status</option>
             <option value="Dry">Dry</option>
@@ -645,30 +760,39 @@ const AddNewRace = () => {
         {/* Prizes */}
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <label className="block mb-1 font-medium">First Place Prize</label>
+            <label className="block mb-1 font-medium">
+              First Place Prize <span className="text-red-500">*</span>
+            </label>
             <input
               name="prizes.firstPlace"
               value={formData.prizes.firstPlace}
               onChange={handleChange}
               className="w-full border rounded px-3 py-2"
+              required
             />
           </div>
           <div>
-            <label className="block mb-1 font-medium">Second Place Prize</label>
+            <label className="block mb-1 font-medium">
+              Second Place Prize <span className="text-red-500">*</span>
+            </label>
             <input
               name="prizes.secondPlace"
               value={formData.prizes.secondPlace}
               onChange={handleChange}
               className="w-full border rounded px-3 py-2"
+              required
             />
           </div>
           <div>
-            <label className="block mb-1 font-medium">Third Place Prize</label>
+            <label className="block mb-1 font-medium">
+              Third Place Prize <span className="text-red-500">*</span>
+            </label>
             <input
               name="prizes.thirdPlace"
               value={formData.prizes.thirdPlace}
               onChange={handleChange}
               className="w-full border rounded px-3 py-2"
+              required
             />
           </div>
           <div>
@@ -720,23 +844,6 @@ const AddNewRace = () => {
             ) : (
               <div className="text-sm text-gray-500">No banner selected</div>
             )}
-
-            <div className="flex-1">
-              <label className="block mb-1 font-medium">
-                Or Banner URL (optional)
-              </label>
-              <input
-                name="banner"
-                value={formData.banner}
-                onChange={handleChange}
-                className="w-full border rounded px-3 py-2"
-                placeholder="https://..."
-              />
-              <div className="text-xs text-gray-500 mt-1">
-                If you upload a file, the file will be used. Otherwise the URL
-                will be saved.
-              </div>
-            </div>
           </div>
         </div>
 
@@ -832,7 +939,7 @@ const AddNewRace = () => {
         </div>
 
         <SubmitButton type="submit" disabled={submitting}>
-          {submitting ? "Saving..." : "Add Race"}
+          {submitting ? "Submitting..." : "Add Race"}
         </SubmitButton>
       </form>
     </div>

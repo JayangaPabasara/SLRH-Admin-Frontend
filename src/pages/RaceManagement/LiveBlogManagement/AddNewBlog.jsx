@@ -29,10 +29,10 @@ const AddNewBlog = () => {
   const [ageRestriction, setAgeRestriction] = useState("None");
   const [adminApproval, setAdminApproval] = useState(false);
 
-  const navigate = useNavigate();
-
   const [loading, setLoading] = useState(false);
   const [userRole, setUserRole] = useState(null);
+
+  const navigate = useNavigate();
 
   useEffect(() => {
     try {
@@ -58,10 +58,19 @@ const AddNewBlog = () => {
 
   const handleTitleChange = (e) => {
     setTitle(e.target.value);
-    if (!slug) {
-      setSlug(generateSlug(e.target.value));
-    }
+    if (!slug) setSlug(generateSlug(e.target.value));
   };
+
+  // Update streamStatus automatically if scheduledStart has passed
+  useEffect(() => {
+    if (scheduledStart) {
+      const scheduledDate = new Date(scheduledStart);
+      const now = new Date();
+      if (scheduledDate <= now && streamStatus === "Scheduled") {
+        setStreamStatus("Live");
+      }
+    }
+  }, [scheduledStart, streamStatus]);
 
   const handleSubmit = async (e, isApprovalRequest = false) => {
     e.preventDefault();
@@ -76,20 +85,13 @@ const AddNewBlog = () => {
     setLoading(true);
 
     try {
-      // Prepare tags array from comma-separated string
       const tagsArr = tags
         .split(",")
         .map((t) => t.trim())
         .filter((t) => t.length > 0);
 
-      let approvalValue = false;
-      if (userRole === "Admin") {
-        approvalValue = true;
-      } else if (userRole === "Reporter") {
-        approvalValue = false;
-      }
+      let approvalValue = userRole === "Admin";
 
-      // Prepare payload for API
       const payload = {
         title,
         platform,
@@ -117,6 +119,7 @@ const AddNewBlog = () => {
       };
 
       const res = await api.post("/live-coverage/add-blog", payload);
+
       if (userRole === "Reporter" && isApprovalRequest) {
         toast.success("Blog submitted for admin approval.");
         navigate("/admin/race-management");
@@ -124,7 +127,8 @@ const AddNewBlog = () => {
         toast.success("Blog added successfully.");
         navigate("/admin/race-management");
       }
-      // Clear form
+
+      // Reset form
       setTitle("");
       setPlatform("");
       setDescription("");
@@ -156,16 +160,21 @@ const AddNewBlog = () => {
     }
   };
 
+  // Get current datetime in YYYY-MM-DDTHH:mm format for min attribute
+  const getCurrentDateTimeLocal = () => {
+    const now = new Date();
+    const offset = now.getTimezoneOffset();
+    const local = new Date(now.getTime() - offset * 60 * 1000);
+    return local.toISOString().slice(0, 16);
+  };
+
   return (
     <div className="max-w-3xl mx-auto p-6 bg-white rounded shadow">
-      <h1 className="text-2xl font-bold font-bebas tracking-wider text-center mb-4">
-        Add New Live Blog
-      </h1>
+      <h1 className="text-3xl font-bebas mb-6 text-center">Add New Live Blog</h1>
       <form
         onSubmit={(e) => {
-          if (userRole === "Admin") {
-            handleSubmit(e);
-          } else {
+          if (userRole === "Admin") handleSubmit(e);
+          else {
             e.preventDefault();
             toast.info(
               "As a Reporter, please click 'Send Admin Approval' to submit your blog for approval."
@@ -204,9 +213,7 @@ const AddNewBlog = () => {
             className="w-full border rounded px-3 py-2"
             placeholder="slug-for-blog"
           />
-          <small className="text-gray-500">
-            URL-friendly unique identifier
-          </small>
+          <small className="text-gray-500">URL-friendly unique identifier</small>
         </div>
 
         {/* Platform */}
@@ -225,7 +232,7 @@ const AddNewBlog = () => {
           />
         </div>
 
-        {/* URL or Video ID */}
+        {/* Video URL/ID */}
         <div>
           <label className="block font-semibold mb-1" htmlFor="urlOrVideoId">
             Video URL or Video ID <span className="text-red-600">*</span>
@@ -239,6 +246,38 @@ const AddNewBlog = () => {
             placeholder="Full video URL or just the video ID"
             className="w-full border rounded px-3 py-2"
           />
+        </div>
+
+        {/* Scheduled Start */}
+        <div>
+          <label className="block font-semibold mb-1" htmlFor="scheduledStart">
+            Scheduled Start
+          </label>
+          <input
+            id="scheduledStart"
+            type="datetime-local"
+            value={scheduledStart}
+            onChange={(e) => setScheduledStart(e.target.value)}
+            min={getCurrentDateTimeLocal()}
+            className="w-full border rounded px-3 py-2"
+          />
+        </div>
+
+        {/* Stream Status */}
+        <div>
+          <label className="block font-semibold mb-1" htmlFor="streamStatus">
+            Stream Status
+          </label>
+          <select
+            id="streamStatus"
+            value={streamStatus}
+            onChange={(e) => setStreamStatus(e.target.value)}
+            className="w-full border rounded px-3 py-2"
+          >
+            <option value="Scheduled">Scheduled</option>
+            <option value="Live">Live</option>
+            <option value="Ended">Ended</option>
+          </select>
         </div>
 
         {/* Description */}
@@ -286,67 +325,6 @@ const AddNewBlog = () => {
             <option value="LogedIn">LoggedIn</option>
             <option value="VIP">VIP</option>
           </select>
-        </div>
-
-        {/* Scheduled Start */}
-        <div>
-          <label className="block font-semibold mb-1" htmlFor="scheduledStart">
-            Scheduled Start
-          </label>
-          <input
-            id="scheduledStart"
-            type="datetime-local"
-            value={scheduledStart}
-            onChange={(e) => setScheduledStart(e.target.value)}
-            className="w-full border rounded px-3 py-2"
-          />
-        </div>
-
-        {/* Stream Status */}
-        <div>
-          <label className="block font-semibold mb-1" htmlFor="streamStatus">
-            Stream Status
-          </label>
-          <select
-            id="streamStatus"
-            value={streamStatus}
-            onChange={(e) => setStreamStatus(e.target.value)}
-            className="w-full border rounded px-3 py-2"
-          >
-            <option value="Scheduled">Scheduled</option>
-            <option value="Live">Live</option>
-            <option value="Ended">Ended</option>
-          </select>
-        </div>
-
-        {/* Thumbnail */}
-        <div>
-          <label className="block font-semibold mb-1" htmlFor="thumbnail">
-            Thumbnail URL
-          </label>
-          <input
-            id="thumbnail"
-            type="text"
-            value={thumbnail}
-            onChange={(e) => setThumbnail(e.target.value)}
-            placeholder="Image URL"
-            className="w-full border rounded px-3 py-2"
-          />
-        </div>
-
-        {/* Mobile Cover */}
-        <div>
-          <label className="block font-semibold mb-1" htmlFor="mobileCover">
-            Mobile Cover URL
-          </label>
-          <input
-            id="mobileCover"
-            type="text"
-            value={mobileCover}
-            onChange={(e) => setMobileCover(e.target.value)}
-            placeholder="Image URL"
-            className="w-full border rounded px-3 py-2"
-          />
         </div>
 
         {/* Autoplay */}
@@ -515,7 +493,7 @@ const AddNewBlog = () => {
         {/* For Admin show Add Blog button */}
         {userRole === "Admin" && (
           <SubmitButton type="submit" disabled={loading}>
-            {loading ? "Adding..." : "Add Blog"}
+            {loading ? "Submitting..." : "Add Blog"}
           </SubmitButton>
         )}
       </form>

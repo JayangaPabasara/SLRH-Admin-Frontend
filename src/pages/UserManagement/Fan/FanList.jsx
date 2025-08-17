@@ -4,6 +4,7 @@ import MessageModal from "../../../components/common/MessageModal";
 import Table from "../../../components/common/Table";
 import api from "../../../util/api.js";
 import { toast } from "react-toastify";
+import SearchBar from "../../../components/common/SearchBar";
 
 const FanList = () => {
   const [fans, setFans] = useState([]);
@@ -11,6 +12,8 @@ const FanList = () => {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [selectedFan, setSelectedFan] = useState(null);
   const navigate = useNavigate();
+
+  const [searchTerm, setSearchTerm] = useState("");
 
   const headers = ["Name", "Email", "Status", "Email Notifications"];
 
@@ -37,6 +40,12 @@ const FanList = () => {
   useEffect(() => {
     fetchFans();
   }, []);
+
+  const filteredFans = fans.filter(
+    (fan) =>
+      fan.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      fan.email.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
   // Handle view
   const handleView = (row) => {
@@ -66,12 +75,21 @@ const FanList = () => {
 
   return (
     <div className="p-6">
-      <h1 className="text-2xl font-bebas font-bold text-gray-800 mb-6 border-b border-gray-200">
-        Fan List
-      </h1>
+      <div className="mb-4 flex justify-between items-center">
+        <h1 className="text-2xl font-bebas font-bold text-gray-800">
+          Fan List
+        </h1>
+        <SearchBar
+          searchTerm={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+        />
+      </div>
+
+      <hr className="border-t border-gray-200 mb-5" />
+
       <Table
         headers={headers}
-        data={fans}
+        data={filteredFans}
         onEdit={handleView}
         onDelete={handleDeleteClick}
       />

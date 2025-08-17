@@ -126,7 +126,7 @@ const CreateNewNotification = () => {
 
   return (
     <div className="max-w-3xl mx-auto bg-white shadow-md rounded-lg p-6">
-      <h1 className="text-2xl font-bebas tracking-wider text-center font-bold mb-4">
+      <h1 className="text-3xl font-bebas mb-6 text-center">
         Create New Notification
       </h1>
 
@@ -137,7 +137,7 @@ const CreateNewNotification = () => {
       >
         {/* Heading */}
         <div>
-          <label className="block font-medium mb-1">Heading</label>
+          <label className="block font-medium mb-1">Heading <span className="text-red-500">*</span></label>
           <input
             type="text"
             name="heading"
@@ -151,7 +151,7 @@ const CreateNewNotification = () => {
 
         {/* Content */}
         <div>
-          <label className="block font-medium mb-1">Content</label>
+          <label className="block font-medium mb-1">Content <span className="text-red-500">*</span></label>
           <Editor
             editorState={editorState}
             wrapperClassName="border rounded"
@@ -177,26 +177,12 @@ const CreateNewNotification = () => {
           />
         </div>
 
-        {/* Thumbnail URL */}
-        <div>
-          <label className="block font-medium mb-1">Thumbnail URL</label>
-          <input
-            type="text"
-            name="thumbnailUrl"
-            value={formData.thumbnailUrl}
-            onChange={handleChange}
-            className="w-full border rounded p-2"
-            placeholder="https://example.com/image.jpg"
-            disabled={thumbnailFile !== null}
-          />
-        </div>
-
-        {/* OR Upload Thumbnail File */}
+        {/* Upload Thumbnail File */}
         <div>
           <label className="block font-medium mb-1">
-            Upload Thumbnail Image
+            Upload Thumbnail Image <span className="text-red-500">*</span>
           </label>
-          <input type="file" accept="image/*" onChange={handleFileChange} />
+          <input type="file" accept="image/*" onChange={handleFileChange} required/>
           {thumbnailFile && (
             <p className="mt-1 text-sm text-gray-600">
               Selected file: {thumbnailFile.name}{" "}

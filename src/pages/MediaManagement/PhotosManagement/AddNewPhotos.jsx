@@ -173,7 +173,7 @@ const AddNewPhotos = () => {
 
   return (
     <div className="max-w-4xl mx-auto p-6 bg-white shadow-lg rounded-lg">
-      <h1 className="text-2xl font-bebas tracking-wider  text-center font-bold mb-6">
+      <h1 className="text-3xl font-bebas mb-6 text-center">
         Add New Photo Gallery
       </h1>
 
@@ -212,31 +212,38 @@ const AddNewPhotos = () => {
           />
         </div>
 
-        <div className="flex items-center gap-4">
-          <select
-            value={visibility}
-            onChange={(e) => setVisibility(e.target.value)}
-            className="border p-2 rounded"
-          >
-            <option value="Public">Public</option>
-            <option value="LogedIn">Logged In</option>
-            <option value="VIP">VIP</option>
-          </select>
+        <div className="flex flex-col md:flex-row items-center gap-4">
+          {/* Visibility Select */}
+          <div className="w-full md:w-1/2">
+            <select
+              value={visibility}
+              onChange={(e) => setVisibility(e.target.value)}
+              className="border p-2 rounded w-full"
+            >
+              <option value="Public">Public</option>
+              <option value="LogedIn">Logged In</option>
+              <option value="VIP">VIP</option>
+            </select>
+          </div>
 
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              checked={highlight}
-              onChange={(e) => setHighlight(e.target.checked)}
-            />
-            Highlight Gallery
-          </label>
+          {/* Highlight Checkbox */}
+          <div className="w-full md:w-1/2 flex items-center">
+            <label className="flex items-center gap-2 w-full">
+              <input
+                type="checkbox"
+                checked={highlight}
+                onChange={(e) => setHighlight(e.target.checked)}
+                className="w-6 h-6"
+              />
+              Highlight Gallery
+            </label>
+          </div>
         </div>
       </div>
 
-      <div className="mb-6">
+      <div className="mb-6 border p-2 rounded-xl border-amber-400">
         <label className="block mb-2 font-medium">Choose Images</label>
-        <div className="flex flex-wrap gap-2 items-center">
+        <div className="flex flex-wrap justify-between items-center">
           <input
             ref={fileInputRef}
             type="file"
@@ -246,7 +253,7 @@ const AddNewPhotos = () => {
           />
           <button
             onClick={handleAddToStage}
-            className="cursor-pointer font-bebas tracking-wider bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 disabled:opacity-60 disabled:cursor-not-allowed"
+            className="cursor-pointer mt-5 font-bebas tracking-wider bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 disabled:opacity-60 disabled:cursor-not-allowed"
             disabled={uploadingStage}
           >
             {uploadingStage ? "Adding..." : "Upload (stage) Images"}
@@ -258,7 +265,7 @@ const AddNewPhotos = () => {
               if (fileInputRef.current) fileInputRef.current.value = "";
               toast.info("Cleared file input");
             }}
-            className="cursor-pointer font-bebas tracking-wider bg-gray-200 px-3 py-2 rounded hover:bg-gray-300"
+            className="cursor-pointer mt-5 font-bebas tracking-wider bg-gray-200 px-3 py-2 rounded hover:bg-gray-300"
           >
             Clear Selection
           </button>
@@ -268,7 +275,7 @@ const AddNewPhotos = () => {
               e.preventDefault();
               clearStaged();
             }}
-            className="cursor-pointer font-bebas tracking-wider bg-red-500 text-white px-3 py-2 rounded hover:bg-red-600"
+            className="cursor-pointer mt-5 font-bebas tracking-wider bg-red-500 text-white px-3 py-2 rounded hover:bg-red-600"
           >
             Clear Staged
           </button>
@@ -309,7 +316,7 @@ const AddNewPhotos = () => {
           disabled={loadingSave}
           className="flex-1 bg-blue-600 cursor-pointer font-bebas tracking-wider text-white py-2 rounded hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed"
         >
-          {loadingSave ? "Saving..." : "Save Gallery"}
+          {loadingSave ? "Submitting..." : "Save Gallery"}
         </button>
 
         <button

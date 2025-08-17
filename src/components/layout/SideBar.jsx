@@ -9,6 +9,7 @@ import mediaIcon from "../../assets/icon/media.png";
 import notificationIcon from "../../assets/icon/notification.png";
 import participantsIcon from "../../assets/icon/participation.png";
 import arrowIcon from "../../assets/icon/to-right.png";
+import { hasRole, getCurrentUser } from "../../util/auth";
 
 const menuItems = [
   { label: "Dashboard", path: "/admin/dashboard", icon: menuIcon },
@@ -16,34 +17,50 @@ const menuItems = [
     label: "Participants Management",
     path: "/admin/participants-management",
     icon: participantsIcon,
+    roles: ["Admin"],
   },
   {
     label: "Push Notifications",
     path: "/admin/push-notifications",
     icon: notificationIcon,
+    roles: ["Admin"],
   },
-  { label: "Race Management", path: "/admin/race-management", icon: raceIcon },
+  {
+    label: "Race Management",
+    path: "/admin/race-management",
+    icon: raceIcon,
+    roles: ["Admin"],
+  },
   {
     label: "Championship Management",
     path: "/admin/championship-management",
     icon: championshipIcon,
+    roles: ["Admin"],
   },
   {
     label: "Media Management",
     path: "/admin/media-management",
     icon: mediaIcon,
+    roles: ["Editor", "Photographer"],
   },
   {
     label: "Content Management",
     path: "/admin/content-management",
     icon: contentIcon,
+    roles: ["Editor", "Reporter"],
   },
-  { label: "User Management", path: "/admin/user-management", icon: userIcon },
+  {
+    label: "User Management",
+    path: "/admin/user-management",
+    icon: userIcon,
+    roles: ["Admin"],
+  },
 ];
 
 const SideBar = () => {
   const [collapsed, setCollapsed] = useState(true);
   const location = useLocation();
+  const user = getCurrentUser();
 
   const getCurrentSection = (pathname) => {
     const sections = {
@@ -60,11 +77,26 @@ const SideBar = () => {
   };
 
   return (
-    <div
+    <aside
       className={`flex flex-col h-screen transition-all duration-300
         ${collapsed ? "w-16" : "w-64"}
         bg-white text-black font-bebas border-r border-gray-200 relative shadow-sm z-20`}
     >
+      {/* Header / Profile */}
+      <div className="px-3 py-4 flex items-center gap-3 border-b border-gray-100">
+        <div className="w-10 h-10 rounded bg-gray-200 flex items-center justify-center text-xl">
+          {user?.memberName ? user.memberName.charAt(0).toUpperCase() : "A"}
+        </div>
+        {!collapsed && (
+          <div>
+            <div className="text-sm font-semibold text-gray-700">
+              {user?.memberName || "Admin"}
+            </div>
+            <div className="text-xs text-gray-500">{user?.role || ""}</div>
+          </div>
+        )}
+      </div>
+
       {/* Section title */}
       {!collapsed && (
         <h2 className="text-xl font-bold text-gray-700 text-center mt-4">
@@ -75,7 +107,8 @@ const SideBar = () => {
       {/* Toggle Button */}
       <button
         onClick={() => setCollapsed(!collapsed)}
-        className="absolute top-20 right-[-14px] bg-white border border-gray-300 p-1 z-10 rounded-full shadow-md"
+        className="absolute top-20 right-[-14px] bg-white border border-gray-300 p-1 z-30 rounded-full shadow-md"
+        aria-label="Toggle sidebar"
       >
         <img
           src={arrowIcon}
@@ -87,40 +120,56 @@ const SideBar = () => {
       </button>
 
       {/* Menu Items */}
-      <div className="mt-8 space-y-2">
-        {menuItems.map((item, index) => {
-          const isActive = location.pathname === item.path;
+      <nav className="mt-6 px-1 flex-1 overflow-auto scrollable-container">
+        <ul className="space-y-1">
+          {menuItems
+            .filter((item) => hasRole(item.roles))
+            .map((item, index) => {
+              const isActive =
+                location.pathname === item.path ||
+                location.pathname.startsWith(item.path + "/") ||
+                location.pathname.startsWith(item.path);
 
-          return (
-            <Link
-              to={item.path}
-              key={index}
-              className={`flex items-center gap-4 px-4 py-2 top-15 relative group rounded-lg transition-colors
-                ${isActive ? "bg-gray-300 text-white" : "hover:bg-gray-100"}
-              `}
-            >
-              <img
-                src={item.icon}
-                alt={`${item.label} Icon`}
-                className="w-6 h-6"
-              />
+              return (
+                <li key={index}>
+                  <Link
+                    to={item.path}
+                    className={`flex items-center gap-4 px-4 py-2 relative group rounded-lg transition-colors
+                      ${
+                        isActive
+                          ? "bg-gray-800 text-white"
+                          : "hover:bg-gray-100 text-gray-800"
+                      }
+                    `}
+                    aria-current={isActive ? "page" : undefined}
+                    aria-label={collapsed ? item.label : undefined}
+                  >
+                    <img
+                      src={item.icon}
+                      alt={`${item.label} Icon`}
+                      className={`w-6 h-6 ${
+                        isActive ? "filter brightness-0 invert" : ""
+                      }`}
+                    />
 
-              {/* Label */}
-              {!collapsed && (
-                <span className="whitespace-nowrap">{item.label}</span>
-              )}
+                    {/* Label */}
+                    {!collapsed && (
+                      <span className="whitespace-nowrap">{item.label}</span>
+                    )}
 
-              {/* Tooltip when collapsed */}
-              {collapsed && (
-                <span className="absolute left-14 z-10 bg-black text-white px-2 py-1 text-sm rounded opacity-0 group-hover:opacity-100 transition-opacity shadow-md">
-                  {item.label}
-                </span>
-              )}
-            </Link>
-          );
-        })}
-      </div>
-    </div>
+                    {/* Tooltip when collapsed */}
+                    {collapsed && (
+                      <span className="absolute left-14 z-10 bg-black text-white px-2 py-1 text-sm rounded opacity-0 group-hover:opacity-100 transition-opacity shadow-md">
+                        {item.label}
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+        </ul>
+      </nav>
+    </aside>
   );
 };
 

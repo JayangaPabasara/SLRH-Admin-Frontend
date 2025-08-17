@@ -33,9 +33,11 @@ const FanDetails = () => {
   return (
     <div className="max-w-3xl mx-auto p-6">
       <div className="bg-white rounded-xl shadow-md p-6">
-        <h2 className="font-bebas tracking-wider text-center text-2xl font-bold text-gray-800 mb-6 border-b pb-3">
+        <h2 className="text-3xl font-bebas mb-6 text-center">
           Fan Details
         </h2>
+
+        <hr className="mb-5"/>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <DetailItem label="Full Name" value={fan.fullName} />
