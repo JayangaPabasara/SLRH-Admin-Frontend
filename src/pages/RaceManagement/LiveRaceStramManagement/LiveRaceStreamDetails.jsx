@@ -9,10 +9,6 @@ const SOCKET_URL =
     ? "https://race-backend.fly.dev"
     : "http://localhost:3000";
 
-const socket = io(SOCKET_URL, {
-  transports: ["websocket"],
-});
-
 const LiveRaceStreamDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -242,7 +238,12 @@ const LiveRaceStreamDetails = () => {
   // use socket.io real-time
   useEffect(() => {
     if (!race || !race._id) return;
-    socketRef.current = io();
+
+    socketRef.current = io(SOCKET_URL, {
+      transports: ["websocket", "polling"],
+      path: "/socket.io",
+    });
+
     const socket = socketRef.current;
 
     socket.on("connect", () => {
@@ -276,6 +277,10 @@ const LiveRaceStreamDetails = () => {
         }
         return prev;
       });
+    });
+
+    socket.on("connect_error", (err) => {
+      console.warn("Socket connect_error:", err);
     });
 
     return () => {
